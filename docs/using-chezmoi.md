@@ -19,9 +19,10 @@ An empty signing-key setting leaves signing disabled; test a key before enabling
 it. `helpers/allowed-signers` can maintain local verification identities once Git
 identity is configured. Never track private keys or credentials.
 
-Only `omarchy` is ready to apply. `personal-mac`, `dev-vm`, and `work-mac` currently
-ignore managed configuration and fail before installing packages. These guards
-are intentional until those machines have been assessed and migrated.
+`omarchy` is ready to apply in full. `personal-mac` installs packages but still
+ignores managed configuration (`.bashrc`, Git, Herdr, theme), same as `dev-vm`
+and `work-mac`, which still fail before installing anything. These guards are
+intentional until each machine has been assessed and migrated.
 
 ## Everyday commands
 
@@ -61,6 +62,32 @@ Omarchy also declares GitHub CLI through mise. A user override disables mise man
 for `gh`, so the installed Arch package supplies it while other Omarchy mise
 integrations continue to work. Claude Code, Codex, and OpenCode retain their
 Omarchy mise providers. No existing mise installations are deleted.
+
+On the personal Mac, the same inventory's `brew` and `brew_cask` fields drive
+`brew install`/`brew install --cask`, `brew_taps` drives `brew tap`, and the
+sibling `chezmoi/.chezmoidata/mas-apps.yaml` drives `mas install`. See
+[package decisions](package-cleanup.md#mac-package-triage) for what was kept,
+dropped, and deferred (`tla-tools` has no Homebrew package).
+
+Unlike the Omarchy installer, **an apply upgrades outdated formulae**. `brew
+install` on an already-installed but outdated formula upgrades it, and may also
+upgrade one of its dependencies or a dependent of one. Homebrew owns versions on
+this host, so this is accepted rather than worked around. To limit an apply to
+the named packages only, export `HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1`
+first. Casks are not affected, and nothing is ever removed: the installer has no
+`uninstall`, `remove`, `untap`, `autoremove`, or `bundle --cleanup` call, and
+`tests/check-chezmoi.py` asserts that.
+
+Naming a tap-qualified entry such as `hashicorp/tap/terraform` is itself the
+trust grant: Homebrew prints `Trusted formula <name>` and records it in
+`~/.homebrew/trust.json`, so the installer needs no separate `brew trust` step.
+Inspect current grants with `brew trust --json v1`. One exception: `brew cu`
+from `buo/cask-upgrade` is a tap *command*, which package trust does not cover.
+It needs a one-time `brew trust --command buo/cask-upgrade/brew-cu`.
+
+Beware `brew uninstall` when doing manual cleanup: it also runs autoremove, so
+removing one formula can sweep unrelated orphaned dependencies in the same
+command. Check its output rather than assuming it removed only what you named.
 
 ## Adopting this branch on another Omarchy installation
 

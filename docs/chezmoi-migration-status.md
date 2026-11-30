@@ -83,27 +83,126 @@ outside chezmoi ownership.
 
 Continue on `plan/chezmoi-migration`, draft PR #13. Read the goal, plan, usage
 instructions, and [package decisions](package-cleanup.md) before implementation.
-Inspect the Mac's actual Home Manager, Stow, shell, and package ownership first.
-The personal-Mac profile is still guarded: do not apply the Omarchy profile there.
+The personal-Mac profile's package install is no longer guarded; its config
+targets (`.bashrc`, Git, Herdr, theme) remain guarded and ignored, same as the VM
+and work Mac, pending a separate configuration-ownership transfer.
 
-Implement Homebrew formula/cask selection from the shared inventory, including
-Mac-only decisions currently recorded in the decision log. Null mappings mean
-unresolved sources, not unwanted tools. Preserve Colima as the Mac Docker backend,
-project-scoped runtimes, local identity/signing, and Nix project dependencies.
-Transfer configuration ownership in small verified steps before retiring Home
-Manager/Stow on that host. Mac, VM, and work-machine validation is still pending.
+Homebrew formula/cask/tap selection and `mas` app selection are implemented from
+the shared inventory (`chezmoi/.chezmoidata/packages.yaml` and the new
+`mas-apps.yaml`), including Mac-only decisions recorded in
+[package decisions](package-cleanup.md#mac-package-triage). Two `brew: null`
+entries remain, both deliberate: `nix` (Homebrew carries neither a formula nor a
+cask for it) and `tla-tools` (deferred, no Homebrew package).
+
+Rendering, `shellcheck`, and a stubbed-command run of the `personal-mac` branch
+of `run_onchange_before_install-packages.sh.tmpl` pass in
+`tests/check-chezmoi.py`, and the Omarchy render was diffed against the base
+revision to confirm it is byte-identical. Individual commands were exercised
+against live Homebrew during review. A full `chezmoi apply` on this Mac still
+has not run.
+
+Preserve Colima as the Mac Docker backend, project-scoped runtimes, local
+identity/signing, and Nix project dependencies. Transfer configuration ownership
+in small verified steps before retiring Home Manager/Stow on that host. Mac
+config transfer, VM, and work-machine validation are still pending.
+
+#### Homebrew tap trust
+
+This Homebrew installation refuses to load formulae and casks from non-official
+taps until they are trusted, recording decisions in `~/.homebrew/trust.json`.
+Naming a tap-qualified entry on the command line is itself the grant: a
+`brew install hashicorp/tap/terraform` prints `Trusted formula
+hashicorp/tap/terraform` and records it, and the same holds for
+`brew install --cask terraform-linters/tap/tflint`. Both were observed directly.
+
+The installer therefore needs no `brew trust` step, and an earlier version's
+trust-caching helper was removed as accidental complexity. `brew cu` from
+`buo/cask-upgrade` is the one exception: it is a tap *command*, which package
+trust does not cover, so it needs a one-time
+`brew trust --command buo/cask-upgrade/brew-cu`. That is a pre-existing gap in
+the `brew-update` alias, not something this change introduces.
+
+#### Formula upgrades are accepted
+
+`brew install` on an already-installed but outdated formula **upgrades it**, and
+may also upgrade a dependency or a dependent. Measured on this Mac with
+`brew install --dry-run` against the rendered formula list: 3 formulae would be
+newly installed and 13 upgraded, including `rtk` 0.45.0 to 1.3.0 and
+`solargraph`, which the decision log drops. Casks are unaffected.
+
+The user accepted this rather than filtering the list, on the grounds that
+Homebrew owns versions on this host. `HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1`
+narrows an apply to the named packages. An earlier revision of this document
+claimed the installer never upgrades anything; that was wrong, and was inferred
+from a single already-current package rather than measured.
+
+Removal remains forbidden and is now asserted: `tests/check-chezmoi.py` fails if
+the rendered script contains `uninstall`, `remove`, `untap`, `autoremove`, or
+`cleanup`. That assertion was mutation-tested.
+
+#### Verified against this Mac's live Homebrew
+
+Mapping names were checked against the actual installation rather than assumed.
+Every formula and cask name in the inventory exists in Homebrew with the kind
+the inventory claims. `brew tap` on an existing tap exits 0, and `mas install`
+on an already-installed app exits 0 with a warning, so a repeat apply is quiet.
+A real apply would newly install `bat`, `btop`, and `docker-credential-helper`
+as formulae plus `temurin@21` as a cask; `python` resolves to the already-present
+`python@3.15` and is only marked install-on-request. All 17 inventory App Store
+apps are already present.
+
+A `brew bundle dump` audit then reconciled the inventory against everything
+actually installed; see [package decisions](package-cleanup.md). The legacy
+Brewfile had drifted to 26 declared casks against 41 installed. That audit
+caught three gaps worth naming:
+
+- The AI CLIs (`claude-code`, `codex`, `opencode`) were decided Keep but had no
+  Mac mapping, so the inventory would have installed none of them.
+- `mas` was missing even though the installer runs `mas install`, which would
+  have broken the installer once the Nix profile is retired.
+- Ghostty was missing even though this repository manages its configuration.
+- `herdr` was left `brew: null` although homebrew-core carries it (0.9.5). Review
+  caught this after the audit had already missed it; it is now mapped. Only
+  `nix` (no Homebrew package) and `tla-tools` (deferred) remain null.
+
+The audit also showed the shadowing problem concretely: `claude`, `codex`,
+`opencode`, and `rtk` all resolve to `~/.nix-profile/bin`, so the Homebrew copies
+sit unused and fall behind (`claude-code` 2.1.223 against 2.1.326 available).
+Nothing upgrades what nothing runs, which is the argument for completing the
+PATH handover rather than leaving the two package managers coexisting.
+
+Two machine problems surfaced and are not fixed by this change:
+
+- `brew bundle dump` fails on this Mac. It enumerates global npm packages, and
+  `npm` resolves to a Nix profile entry whose store path has been garbage
+  collected, so the dump needs explicit `--formula --cask --tap --mas` selectors.
+- `tflint` was installed as a formula from the delisted homebrew-core copy while
+  the inventory installs the tap's cask. This was resolved during review rather
+  than left as a risk. The collision turned out to be mild: Homebrew prints
+  `Warning: It seems there is already a Binary at '/opt/homebrew/bin/tflint'
+  from formula tflint; skipping link` and the cask install still exits 0, so it
+  would not have failed an apply. An earlier revision of this document predicted
+  a hard failure; that was wrong. The stale formula was removed and the cask
+  relinked, so `/opt/homebrew/bin/tflint` is now the tap's cask at 0.66.0.
+  Removing the formula also triggered Homebrew's autoremove, which swept three
+  orphaned dependencies (`icu4c@77`, `node@24`, `python@3.14`). None were
+  install-on-request, `brew missing` is clean, and `node`/`python3` still resolve
+  to newer kegs, so nothing broke — but it is a reminder that `brew uninstall`
+  is not surgical.
 
 ## Other machines
 
 | Machine | Status |
 | --- | --- |
-| Personal MacBook | Not migrated; existing HM/Stow setup retained. Next portability target after the Dell workflow is established. |
+| Personal MacBook | Package inventory implemented and tested (render/shellcheck/stubbed-run only); not yet applied for real. Config ownership (shell/Git/Herdr/theme) still on Home Manager/Stow. |
 | Development VM | Not migrated; existing HM/Stow setup retained. apt mappings are provisional. |
 | Shopify work MacBook | Not migrated; selective future adoption only. |
 | infra-nuc | Existing setup retained; migration scope still unresolved. |
 
-Non-Omarchy profiles currently fail before package installation and ignore the
-new managed files. They have rendered/guard checks, not real platform validation.
+The VM and work-Mac profiles still fail before package installation and ignore
+the new managed files — rendered/guard checks only, not real platform validation.
+The personal-Mac profile now installs packages but still ignores the new managed
+configuration files, for the same reason.
 No Home Manager modules or Stow packages were removed, and no other host was
 activated or changed.
 
