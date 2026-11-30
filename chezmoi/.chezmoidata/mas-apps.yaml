@@ -1,0 +1,37 @@
+# Mac App Store apps, installed with `mas install <id>`. Personal Mac only;
+# no Arch/apt equivalent exists for any of these.
+mas_apps:
+  - name: 1Password for Safari
+    id: 1569813296
+  - name: Be Focused
+    id: 973134470
+  - name: Developer
+    id: 640199958
+  - name: GarageBand
+    id: 682658836
+  - name: Gifski
+    id: 1351639930
+  - name: iMovie
+    id: 408981434
+  - name: Keynote
+    id: 409183694
+  - name: Kindle
+    id: 302584613
+  - name: Lark
+    id: 6449830127
+  - name: Magnet
+    id: 441258766
+  - name: Numbers
+    id: 409203825
+  - name: Pages
+    id: 409201541
+  - name: Rakuten Cash Back
+    id: 1451893560
+  - name: reMarkable
+    id: 1276493162
+  - name: Todoist
+    id: 585829637
+  - name: Xcode
+    id: 497799835
+  - name: WhatsApp
+    id: 310633997

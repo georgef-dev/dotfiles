@@ -48,13 +48,60 @@ gitSigningKey = ""
         script_path.write_text(script)
         run('shellcheck', str(script_path))
         managed = run(*args, 'managed').stdout
+        data = json.loads(run(*args, 'data').stdout)
         if profile != 'omarchy':
             assert '.bashrc' not in managed and '.config/git/config' not in managed
             assert '.config/herdr/config.toml' not in managed
             assert '.config/dotfiles/shared.sh' not in managed
             assert '.config/omarchy/themes/dracula/colors.toml' not in managed
+            # Ignore the DIRECTORIES, not just the files in them: a managed parent
+            # is created empty on a host whose configuration must stay untouched.
+            assert not {'.config/git', '.config/mise'} & set(managed.split())
+        if profile in ('dev-vm', 'work-mac'):
             result = subprocess.run(('sh', str(script_path)), capture_output=True, text=True)
             assert result.returncode == 1 and 'not migrated' in result.stderr
+        elif profile == 'personal-mac':
+            # Stub brew/mas/uname so the real install script runs, with its exact
+            # commands captured, never touching this machine's actual packages.
+            bin_dir = root / 'bin'
+            bin_dir.mkdir()
+            brew_log = root / 'brew-calls'
+            mas_log = root / 'mas-calls'
+            (bin_dir / 'brew').write_text(f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{brew_log}"\n')
+            # Exit 1 to prove one unavailable app cannot abort the remaining ones.
+            (bin_dir / 'mas').write_text(
+                f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{mas_log}"\nexit 1\n')
+            (bin_dir / 'uname').write_text('#!/bin/sh\necho Darwin\n')
+            for name in ('brew', 'mas', 'uname'):
+                (bin_dir / name).chmod(0o755)
+            env = dict(os.environ, PATH=f'{bin_dir}:{os.environ["PATH"]}')
+            run('sh', str(script_path), env=env)
+            brew_calls = brew_log.read_text().splitlines()
+            # The inventory may only ever add. Removing an entry must not uninstall.
+            assert not [c for c in brew_calls
+                        if c.split()[0] in {'uninstall', 'remove', 'rm', 'untap', 'autoremove'}]
+            assert 'cleanup' not in brew_log.read_text()
+            taps = {c.split()[1] for c in brew_calls if c.startswith('tap ')}
+            assert taps == {'hashicorp/tap', 'jesseduffield/lazydocker', 'terraform-linters/tap',
+                            'anomalyco/tap', 'buo/cask-upgrade'}
+            installs = [c for c in brew_calls if c.startswith('install')]
+            assert len(installs) == 2, 'formulas and casks each install in one batched call'
+            formulas = next(c for c in installs if not c.startswith('install --cask')).split()[1:]
+            casks = next(c for c in installs if c.startswith('install --cask')).split()[2:]
+            # Every tap-qualified entry needs its tap declared, or brew cannot find it.
+            for name in formulas + casks:
+                if '/' in name:
+                    assert name.rsplit('/', 1)[0] in taps, name
+            # Entries outside homebrew-core must stay tap-qualified.
+            assert 'hashicorp/tap/terraform' in formulas and 'terraform' not in formulas
+            assert 'jesseduffield/lazydocker/lazydocker' in formulas
+            assert 'terraform-linters/tap/tflint' in casks and 'tflint' not in casks
+            # mas and herdr must come from the inventory, not the retiring Nix profile.
+            assert {'mas', 'herdr'} <= set(formulas)
+            # Cask-only entries must never land in the formula batch.
+            assert not {'temurin@21', 'ghostty', 'claude-code'} & set(formulas)
+            mas_calls = mas_log.read_text().splitlines()
+            assert len(mas_calls) == len(data['mas_apps']), 'one mas install per inventory app'
         else:
             # Install scripts require the actual target OS. Other platforms only render.
             os_release = Path('/etc/os-release')

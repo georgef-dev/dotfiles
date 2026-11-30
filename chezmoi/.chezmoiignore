@@ -1,11 +1,13 @@
 {{ if ne .profile "omarchy" }}
 # These targets have only been migrated on Omarchy. Other hosts retain HM/Stow.
+# Ignore the whole directory, not just the file inside it: naming only the file
+# leaves chezmoi managing the parent, which creates it empty on a host whose
+# configuration is meant to stay untouched.
 .bashrc
 .config/dotfiles
 .config/omarchy
-.config/git/config
-.config/git/ignore
+.config/git
 .config/herdr
 .config/nix
-.config/mise/config.toml
+.config/mise
 {{ end }}
