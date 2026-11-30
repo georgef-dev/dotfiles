@@ -16,11 +16,51 @@ fi
 
 # Omarchy installs missing packages without upgrading or removing anything.
 # Rendering the inventory here makes changes trigger this run_onchange script.
-omarchy pkg add{{ range .packages }}{{ if ne (get . "source") "aur" }} {{ .arch | quote }}{{ end }}{{ end }}
+omarchy pkg add{{ range .packages }}{{ if and .arch (ne (get . "source") "aur") }} {{ .arch | quote }}{{ end }}{{ end }}
 {{ $aur := list -}}
-{{ range .packages }}{{ if eq (get . "source") "aur" }}{{ $aur = append $aur .arch }}{{ end }}{{ end -}}
+{{ range .packages }}{{ if and .arch (eq (get . "source") "aur") }}{{ $aur = append $aur .arch }}{{ end }}{{ end -}}
 {{ if $aur -}}
 omarchy pkg aur add{{ range $aur }} {{ . | quote }}{{ end }}
+{{ end -}}
+
+{{ else if eq .profile "personal-mac" -}}
+# Reject a profile copied onto the wrong operating system before changing files.
+if [ "$(uname -s)" != Darwin ]; then
+  echo 'The personal-mac profile requires macOS.' >&2
+  exit 1
+fi
+if ! command -v brew >/dev/null 2>&1; then
+  echo 'Homebrew is required; install it first: https://brew.sh' >&2
+  exit 1
+fi
+
+{{ range .brew_taps }}brew tap {{ . | quote }}
+{{ end }}
+{{ $formulas := list -}}
+{{ $casks := list -}}
+{{ range .packages }}{{ if .brew }}{{ if (get . "brew_cask") }}{{ $casks = append $casks .brew }}{{ else }}{{ $formulas = append $formulas .brew }}{{ end }}{{ end }}{{ end -}}
+# These DO upgrade an already-installed formula that is out of date, and may
+# upgrade a dependency or a dependent of one. That is accepted: Homebrew owns
+# versions on this host. Set HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 before an
+# apply to limit the blast radius to the named packages. Nothing is ever removed.
+#
+# Naming a tap-qualified entry is itself the trust grant -- Homebrew prints
+# "Trusted formula <name>" and records it -- so no separate `brew trust` is
+# needed. `brew cu` is a tap COMMAND and is not covered; it needs a one-time
+# `brew trust --command buo/cask-upgrade/brew-cu`.
+brew install{{ range $formulas }} {{ . | quote }}{{ end }}
+{{ if $casks -}}
+# A cask whose binary name is already taken by a formula warns and skips the
+# link; it does not fail the command.
+brew install --cask{{ range $casks }} {{ . | quote }}{{ end }}
+{{ end -}}
+
+{{ if .mas_apps -}}
+# Already-installed apps exit 0 with a warning. A genuinely missing app needs
+# root and an App Store session, which an unattended apply does not have, so a
+# failure here must not abort the remaining apps or the rest of the apply.
+{{ range .mas_apps }}mas install {{ .id }} || echo "mas install {{ .id }} ({{ .name }}) failed; install it from the App Store" >&2
+{{ end -}}
 {{ end -}}
 
 {{ else -}}

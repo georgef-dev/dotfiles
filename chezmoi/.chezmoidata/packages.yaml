@@ -1,5 +1,14 @@
-# Native package names for the shared personal inventory. Only the Omarchy profile
-# installs these today; verify the other mappings when migrating those machines.
+# Native package names for the shared personal inventory. Omarchy and personal-mac
+# install these; verify apt mappings when the VM migrates.
+#
+# `brew_cask: true` on an entry means its `brew` value is a cask name, installed
+# with `brew install --cask` instead of `brew install`.
+brew_taps:
+  - hashicorp/tap # terraform: delisted from homebrew-core (BUSL), lives in this tap now
+  - jesseduffield/lazydocker # lazydocker: never in homebrew-core
+  - terraform-linters/tap # tflint: removed from homebrew-core, now a cask in this tap
+  - anomalyco/tap # opencode
+  - buo/cask-upgrade # `brew cu`, used by the Mac's brew-update alias
 packages:
   - tool: chezmoi
     arch: chezmoi
@@ -49,7 +58,7 @@ packages:
     apt: nix-bin
   - tool: herdr
     arch: herdr
-    brew: null
+    brew: herdr
     apt: null
   - tool: python3
     arch: python
@@ -89,15 +98,17 @@ packages:
     apt: null
   - tool: lazydocker
     arch: lazydocker
-    brew: lazydocker
+    brew: jesseduffield/lazydocker/lazydocker
     apt: null
   - tool: terraform
     arch: terraform
-    brew: null
+    brew: hashicorp/tap/terraform
     apt: null
+  # Upstream ships tflint as a cask, not a formula; homebrew-core dropped it.
   - tool: tflint
     arch: tflint
-    brew: null
+    brew: terraform-linters/tap/tflint
+    brew_cask: true
     apt: null
   - tool: ruby
     arch: ruby
@@ -106,54 +117,175 @@ packages:
   # TLC (TLA+ model checker) runs on Java. Pin the LTS JRE: tla2tools 1.7.4 is
   # tested with Java 11/17/21, and Arch's rolling jre-openjdk is newer than
   # upstream supports. Verify before bumping.
+  # temurin@21 is in homebrew-cask itself; the old cask-versions tap is retired.
   - tool: java
     arch: jre21-openjdk
-    brew: temurin
+    brew: temurin@21
+    brew_cask: true
     apt: default-jre
-  # Desktop apps: Homebrew cask/vendor apt sources need host migration support.
+  # Desktop apps: apt vendor sources need VM migration support.
   - tool: 1password
     arch: 1password
-    brew: null
+    brew: "1password"
+    brew_cask: true
     apt: null
   - tool: google-chrome
     arch: google-chrome
-    brew: null
+    brew: google-chrome
+    brew_cask: true
     apt: null
   - tool: firefox
     arch: firefox
-    brew: null
+    brew: firefox
+    brew_cask: true
     apt: null
   - tool: discord
     arch: discord
-    brew: null
+    brew: discord
+    brew_cask: true
     apt: null
   - tool: spotify
     arch: spotify
-    brew: null
+    brew: spotify
+    brew_cask: true
     apt: null
   - tool: gimp
     arch: gimp
-    brew: null
+    brew: gimp
+    brew_cask: true
     apt: gimp
   # Reviewed AUR recipes repackage vendor binaries; upgrades remain OS-managed.
+  # The Mac uses each vendor's official cask instead of a reviewed AUR recipe.
   - tool: keybase
     arch: keybase-bin
     source: aur
-    brew: null
+    brew: keybase
+    brew_cask: true
     apt: null
   - tool: rtk
     arch: rtk-bin
     source: aur
     brew: rtk
     apt: null
+  # AI CLIs, kept per the decision log. The Dell gets these from Omarchy's mise
+  # providers, so only the Mac needs a package here. Homebrew owns upgrades.
+  - tool: claude-code
+    arch: null
+    brew: claude-code
+    brew_cask: true
+    apt: null
+  - tool: codex
+    arch: null
+    brew: codex
+    brew_cask: true
+    apt: null
+  - tool: opencode
+    arch: null
+    brew: anomalyco/tap/opencode
+    apt: null
   - tool: balenaEtcher
     arch: etcher-bin
     source: aur
-    brew: null
+    brew: balenaetcher
+    brew_cask: true
     apt: null
   # TLC, SANY, PlusCal translator, and TLATeX; needs the java entry above.
+  # No Homebrew package exists; deliberately deferred on the Mac.
   - tool: tla-tools
     arch: tla-tools
     source: aur
     brew: null
+    apt: null
+  # Mac-only: Homebrew owns these, no Arch/apt equivalent is tracked here.
+  - tool: chatgpt
+    arch: null
+    brew: chatgpt
+    brew_cask: true
+    apt: null
+  # Desktop counterparts to the CLIs above, alongside the ChatGPT app.
+  - tool: claude-desktop
+    arch: null
+    brew: claude
+    brew_cask: true
+    apt: null
+  - tool: codex-desktop
+    arch: null
+    brew: codex-app
+    brew_cask: true
+    apt: null
+  # The cask is raspberry-pi-imager; `rpi-imager` does not exist in Homebrew.
+  # The Dell covers the same job with the reviewed AUR etcher-bin recipe.
+  - tool: raspberry-pi-imager
+    arch: null
+    brew: raspberry-pi-imager
+    brew_cask: true
+    apt: null
+  - tool: telegram
+    arch: null
+    brew: telegram
+    brew_cask: true
+    apt: null
+  - tool: superwhisper
+    arch: null
+    brew: superwhisper
+    brew_cask: true
+    apt: null
+  - tool: elgato-stream-deck
+    arch: null
+    brew: elgato-stream-deck
+    brew_cask: true
+    apt: null
+  - tool: caldigit-docking-utility
+    arch: null
+    brew: caldigit-docking-utility
+    brew_cask: true
+    apt: null
+  - tool: caldigit-thunderbolt-charging
+    arch: null
+    brew: caldigit-thunderbolt-charging
+    brew_cask: true
+    apt: null
+  - tool: logi-options-plus
+    arch: null
+    brew: "logi-options+"
+    brew_cask: true
+    apt: null
+  - tool: logitune
+    arch: null
+    brew: logitune
+    brew_cask: true
+    apt: null
+  # Mac Docker backend (goal: Colima stays the Mac backend; native Docker Engine
+  # owns the Dell and the VM). docker, docker-compose, docker-buildx, and
+  # lazydocker above are already shared across all three.
+  - tool: colima
+    arch: null
+    brew: colima
+    apt: null
+  - tool: lima
+    arch: null
+    brew: lima
+    apt: null
+  # Provides docker-credential-osxkeychain, so `docker login` does not write
+  # the secret in the clear to ~/.docker/config.json.
+  - tool: docker-credential-helper
+    arch: null
+    brew: docker-credential-helper
+    apt: null
+  - tool: pinentry-mac
+    arch: null
+    brew: pinentry-mac
+    apt: null
+  # The installer itself runs `mas install`, so mas must come from the inventory
+  # rather than the Nix profile this migration retires.
+  - tool: mas
+    arch: null
+    brew: mas
+    apt: null
+  # Ghostty is the Mac terminal; this repo already manages its configuration and
+  # the migration stages a Dracula fragment for it. Omarchy owns its own terminal.
+  - tool: ghostty
+    arch: null
+    brew: ghostty
+    brew_cask: true
     apt: null
