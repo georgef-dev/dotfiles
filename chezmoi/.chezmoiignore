@@ -1,13 +1,25 @@
-{{ if ne .profile "omarchy" }}
-# These targets have only been migrated on Omarchy. Other hosts retain HM/Stow.
-# Ignore the whole directory, not just the file inside it: naming only the file
-# leaves chezmoi managing the parent, which creates it empty on a host whose
-# configuration is meant to stay untouched.
-.bashrc
-.config/dotfiles
-.config/omarchy
-.config/git
-.config/herdr
-.config/nix
-.config/mise
-{{ end }}
+{{- /*
+Ownership table. `managed` is every target this source can write; `owned` says
+which profiles have actually taken it over. Anything a profile does not own is
+ignored, so that host keeps its existing Home Manager or Stow configuration.
+
+Migration moves one entry into a profile's list at a time. Ignore the whole
+directory, not a file inside it: naming only the file leaves chezmoi managing
+the parent and creating it empty on a host that must stay untouched.
+*/ -}}
+{{- $managed := list
+      ".bashrc"
+      ".config/dotfiles"
+      ".config/git"
+      ".config/herdr"
+      ".config/mise"
+      ".config/nix"
+      ".config/omarchy" -}}
+{{- $owned := dict
+      "omarchy"      $managed
+      "personal-mac" (list)
+      "dev-vm"       (list)
+      "work-mac"     (list) -}}
+{{- $mine := index $owned .profile -}}
+{{ range $managed }}{{ if not (has . $mine) }}{{ . }}
+{{ end }}{{ end -}}
