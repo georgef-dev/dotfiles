@@ -54,11 +54,11 @@ gitSigningKey = ""
         # parent DIRECTORY: a managed parent is created empty on a host whose
         # configuration must stay untouched. Move an entry here only when that
         # host's ownership has actually been transferred.
-        every_target = {'.bashrc', '.config/dotfiles', '.config/git', '.config/herdr',
-                        '.config/mise', '.config/nix', '.config/omarchy'}
+        every_target = {'.bashrc', '.zshrc', '.config/dotfiles', '.config/git',
+                        '.config/herdr', '.config/mise', '.config/nix', '.config/omarchy'}
         owned = {
-            'omarchy': every_target,
-            'personal-mac': {'.config/git'},
+            'omarchy': every_target - {'.zshrc'},
+            'personal-mac': {'.zshrc', '.config/dotfiles', '.config/git'},
             'dev-vm': set(),
             'work-mac': set(),
         }[profile]
@@ -69,6 +69,41 @@ gitSigningKey = ""
             else:
                 assert target not in entries, f'{profile} must not manage {target}'
                 assert not [e for e in entries if e.startswith(target + '/')], target
+
+        # Each host deploys only the fragment its own shell reads.
+        wants_bash = profile == 'omarchy'
+        wants_zsh = profile == 'personal-mac'
+        assert ('.config/dotfiles/bash.sh' in entries) == wants_bash, profile
+        assert ('.config/dotfiles/zsh.sh' in entries) == wants_zsh, profile
+
+        if profile == 'personal-mac':
+            rc = run(*args, 'cat', str(home / '.zshrc')).stdout
+            # Assert against code only. Every one of these phrases also appears
+            # in a comment, so matching the whole file proves nothing.
+            body = [ln for ln in rc.splitlines()
+                    if ln.strip() and not ln.lstrip().startswith('#')]
+            code = '\n'.join(body)
+            # Anything printing before p10k's instant prompt disables it.
+            assert 'p10k-instant-prompt' in body[0], body[0]
+            # Homebrew is not in /etc/paths on the Mac, so without this eval
+            # nothing installed by brew is on PATH, chezmoi and brew included.
+            assert [ln for ln in body
+                    if 'brew shellenv' in ln and ln.lstrip().startswith('eval')], \
+                'the rc must evaluate brew shellenv to put Homebrew on PATH'
+            # Nix still wins collisions until the PATH handover is done.
+            assert code.index('.nix-profile/bin') > code.index('brew shellenv')
+            # Syntax highlighting wraps the widgets the other plugins install,
+            # so it has to be sourced after them.
+            assert code.index('zsh-syntax-highlighting') > code.index('zsh-autosuggestions')
+            for fragment in ('.config/dotfiles/zsh.sh', '.config/dotfiles/shared.sh'):
+                text = run(*args, 'cat', str(home / fragment)).stdout
+                target = root / Path(fragment).name
+                target.write_text(text)
+                # shellcheck has no zsh mode and misparses `&!`; zsh -n is the check.
+                run('zsh', '-n', str(target))
+            rc_file = root / 'zshrc'
+            rc_file.write_text(rc)
+            run('zsh', '-n', str(rc_file))
         if profile in ('dev-vm', 'work-mac'):
             result = subprocess.run(('sh', str(script_path)), capture_output=True, text=True)
             assert result.returncode == 1 and 'not migrated' in result.stderr

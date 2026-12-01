@@ -1,0 +1,70 @@
+# Personal Zsh additions, the counterpart to bash.sh for the Mac.
+#
+# Not checked with shellcheck, which has no zsh mode: this file uses zsh-only
+# syntax such as `&!` and ${precmd_functions[(Ie)...]}, which shellcheck reports
+# as parse errors. `zsh -n` is the check for this file.
+source {{ joinPath .chezmoi.homeDir ".config/dotfiles/shared.sh" | shellQuote }}
+
+# Native direnv loads project environments, including Nix flakes.
+if command -v direnv >/dev/null 2>&1; then
+  eval "$(direnv hook zsh)"
+fi
+
+# Keep minidev as an editable checkout, shared with the legacy host layout.
+if [[ -f "$HOME/src/github.com/georgef-dev/minidev/dev.sh" ]]; then
+  # shellcheck source=/dev/null
+  source "$HOME/src/github.com/georgef-dev/minidev/dev.sh"
+fi
+
+# Git shortcuts carried over from oh-my-zsh's git plugin, which this setup no
+# longer loads. Of the 248 aliases those plugins defined, ~/.zsh_history showed
+# 17 ever used and these 11 cover 99.7% of the 787 invocations. `gcm` is left
+# out because it needs oh-my-zsh's git_main_branch helper and `newtask` in
+# shared.sh already does the same job. No docker alias was used even once.
+#
+# These stay here rather than in shared.sh so Omarchy keeps its own Git aliases.
+alias gst='git status'
+alias ga='git add'
+alias gaa='git add --all'
+alias gc='git commit --verbose'
+alias gco='git checkout'
+alias gd='git diff'
+alias gf='git fetch'
+alias gl='git pull'
+alias gp='git push'
+alias gr='git remote'
+alias grs='git restore'
+alias grst='git restore --staged'
+
+# fzf pickers. `fzc` is in shared.sh; this one opens the selection in the editor.
+alias inv='nvim $(fzf -m --preview="bat --color=always {}")'
+alias matrix='LC_ALL=C tr -c "[:digit:]" " " < /dev/urandom | dd cbs=$COLUMNS conv=unblock | GREP_COLOR="1;32" grep --color "[^ ]"'
+
+# Keep the Herdr sidebar's directory, worktree and git metadata current as the
+# shell moves around. The Bash host does this from PROMPT_COMMAND instead.
+autoload -Uz add-zsh-hook
+_dotfiles_herdr_sidebar_precmd() {
+  emulate -L zsh
+  [[ -n "${HERDR_PANE_ID:-}" ]] || return 0
+  local script={{ joinPath .chezmoi.workingTree "herdr/plugins/active-pane-sidebar/active_pane_sidebar.py" | shellQuote }}
+  [[ -r "$script" ]] || return 0
+  python3 "$script" --pane-id "$HERDR_PANE_ID" >/dev/null 2>&1 &!
+}
+if (( ${precmd_functions[(Ie)_dotfiles_herdr_sidebar_precmd]} == 0 )); then
+  add-zsh-hook precmd _dotfiles_herdr_sidebar_precmd
+fi
+
+# Rebuild and activate this host's Home Manager configuration. Kept while the
+# migration is incomplete, because it is the rollback path for any target
+# chezmoi has taken over. Retire it with the last Nix module.
+#
+# A timestamped backup suffix, not a plain `bak`: -b only writes a backup when a
+# file is actually in the way, so this costs nothing normally, but it stops a
+# second collision from aborting the switch because a .bak already exists.
+hms() {
+  home-manager switch -b "bak-$(date +%Y%m%d%H%M%S)" \
+    --flake "$HOME/dotfiles#gf@mac" "$@"
+}
+
+# Machine-local settings and secrets. Never tracked in this repository.
+[[ -r ~/.zshrc-secrets ]] && source ~/.zshrc-secrets
