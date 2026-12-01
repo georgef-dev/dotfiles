@@ -14,7 +14,9 @@ preferences:
     accent: '#bd93f9'
     selection: '#44475a'
     muted: '#6272a4'
-    background: '#282a36'
+    # Dracula Dusk's darker background rather than plain Dracula's #282a36.
+    # This is the colour the Mac already used, and Herdr's sidebar_bg matches it.
+    background: '#222430'
     dark_background: '#21222c'
     darker_background: '#191a21'
     lighter_background: '#44475a'

@@ -180,7 +180,7 @@ gitSigningKey = ""
                 assert calls[0].startswith('pkg add ')
                 assert theme_log.read_text().splitlines() == ['theme set dracula'], 'theme reapplied without a source change'
                 colors = tomllib.loads((home / '.config/omarchy/themes/dracula/colors.toml').read_text())
-                assert colors['background'] == '#282a36'
+                assert colors['background'] == '#222430'
                 assert colors['accent'] == '#bd93f9'
                 ghostty = (home / '.config/dotfiles/ghostty-theme').read_text()
                 assert f"background = {colors['background']}" in ghostty
