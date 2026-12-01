@@ -3,7 +3,13 @@ macos-titlebar-style = hidden
 font-family = Hack Nerd Font Mono
 font-family = Symbols Nerd Font Mono
 font-size = 12
-theme = Dracula Dusk
+
+# Colours come from the shared palette in chezmoi/.chezmoidata/preferences.yaml,
+# rendered by chezmoi into the file below. Editing the palette there keeps this
+# terminal and Herdr's sidebar in step, and is the same source Omarchy's
+# generated theme uses on the Linux host. Do not add a `theme =` line as well:
+# it would override these values.
+config-file = ~/.config/dotfiles/ghostty-theme
 
 cursor-style = block
 cursor-style-blink = false
