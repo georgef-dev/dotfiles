@@ -9,6 +9,7 @@ the parent and creating it empty on a host that must stay untouched.
 */ -}}
 {{- $managed := list
       ".bashrc"
+      ".zshrc"
       ".config/dotfiles"
       ".config/git"
       ".config/herdr"
@@ -16,10 +17,25 @@ the parent and creating it empty on a host that must stay untouched.
       ".config/nix"
       ".config/omarchy" -}}
 {{- $owned := dict
-      "omarchy"      $managed
-      "personal-mac" (list ".config/git")
-      "dev-vm"       (list)
-      "work-mac"     (list) -}}
+      "omarchy" (list
+        ".bashrc"
+        ".config/dotfiles"
+        ".config/git"
+        ".config/herdr"
+        ".config/mise"
+        ".config/nix"
+        ".config/omarchy")
+      "personal-mac" (list
+        ".zshrc"
+        ".config/dotfiles"
+        ".config/git")
+      "dev-vm"   (list)
+      "work-mac" (list) -}}
 {{- $mine := index $owned .profile -}}
 {{ range $managed }}{{ if not (has . $mine) }}{{ . }}
-{{ end }}{{ end -}}
+{{ end }}{{ end }}
+{{- /* Each host deploys only the shell fragment its own shell reads. */ -}}
+{{ if ne .profile "omarchy" }}.config/dotfiles/bash.sh
+{{ end }}
+{{- if ne .profile "personal-mac" }}.config/dotfiles/zsh.sh
+{{ end }}

@@ -1,0 +1,87 @@
+{{- /* Mac only. Omarchy uses .bashrc; the VM and work Mac are not migrated. */ -}}
+# Managed by chezmoi. Replaces the Home Manager programs.zsh configuration.
+#
+# oh-my-zsh is deliberately not loaded. It supplied the git, docker and
+# docker-compose plugins; the aliases actually used are in
+# ~/.config/dotfiles/zsh.sh, and nothing else it provided was in use.
+
+# p10k's instant prompt must be the FIRST thing in this file. Anything that
+# writes to the terminal before it, including a plugin that prints a warning,
+# makes p10k disable the instant prompt and complain.
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
+# Homebrew is NOT in /etc/paths on this machine, so without this block nothing
+# installed by brew is on PATH at all.
+#
+# `brew shellenv` does not append to PATH. It runs path_helper with
+# PATH_HELPER_ROOT=/opt/homebrew, which REBUILDS PATH from scratch with
+# /opt/homebrew/{bin,sbin} at the front. Left alone, every tool that also exists
+# in the Nix profile would resolve to the brew copy. Nix still wins for now, so
+# put it back in front afterwards; flipping that order is a separate, deliberate
+# step. The guard keeps brew out of the way inside a nix shell.
+#
+# This runs early, unlike the Home Manager version which ran last, because the
+# completion and plugin paths below live under the Homebrew prefix.
+if [[ -z "$IN_NIX_SHELL" && -x /opt/homebrew/bin/brew ]]; then
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+  typeset -U path
+  path=("$HOME/.nix-profile/bin" /nix/var/nix/profiles/default/bin $path)
+fi
+
+typeset -U path cdpath fpath manpath
+
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=50000
+SAVEHIST=50000
+setopt HIST_IGNORE_DUPS HIST_IGNORE_SPACE SHARE_HISTORY EXTENDED_HISTORY
+setopt INTERACTIVE_COMMENTS
+
+# Homebrew ships completions here; they must be on fpath before compinit runs.
+if [[ -n "${HOMEBREW_PREFIX:-}" && -d "$HOMEBREW_PREFIX/share/zsh/site-functions" ]]; then
+  fpath=("$HOMEBREW_PREFIX/share/zsh/site-functions" $fpath)
+fi
+autoload -Uz compinit && compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zcompdump"
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+
+# Suggestions from history, shown as you type.
+for _candidate in \
+  "${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh-autosuggestions/zsh-autosuggestions.zsh"; do
+  [[ -r "$_candidate" ]] && source "$_candidate" && break
+done
+
+# Personal settings, aliases and functions.
+# shellcheck source=/dev/null
+source {{ joinPath .chezmoi.homeDir ".config/dotfiles/zsh.sh" | shellQuote }}
+
+# fzf key bindings and completion. Newer fzf prints the integration itself.
+if command -v fzf >/dev/null 2>&1; then
+  source <(fzf --zsh)
+fi
+
+# The prompt configuration is your own `p10k configure` output, not a preset.
+# It still lives with the Nix module that used to install it; move it when that
+# module is retired. ~/.p10k.zsh is the Home Manager copy, used as a fallback.
+for _candidate in \
+  {{ joinPath .chezmoi.workingTree "nix/home/programs/zsh/p10k.zsh" | shellQuote }} \
+  "$HOME/.p10k.zsh"; do
+  [[ -r "$_candidate" ]] && source "$_candidate" && break
+done
+
+# The theme itself. Homebrew's copy first, then the Home Manager plugin path,
+# which nests the theme under share/zsh-powerlevel10k rather than the root.
+for _candidate in \
+  "${HOMEBREW_PREFIX:-/opt/homebrew}/share/powerlevel10k/powerlevel10k.zsh-theme" \
+  "$HOME/.zsh/plugins/powerlevel10k/share/zsh-powerlevel10k/powerlevel10k.zsh-theme"; do
+  [[ -r "$_candidate" ]] && source "$_candidate" && break
+done
+
+# Syntax highlighting must be sourced last, or it does not wrap the widgets
+# the plugins above install.
+for _candidate in \
+  "${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"; do
+  [[ -r "$_candidate" ]] && source "$_candidate" && break
+done
+unset _candidate

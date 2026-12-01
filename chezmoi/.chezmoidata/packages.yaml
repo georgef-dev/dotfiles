@@ -282,6 +282,21 @@ packages:
     arch: null
     brew: mas
     apt: null
+  # Zsh prompt and plugins for the Mac. Omarchy uses Bash and needs none of
+  # these. They were dropped from the legacy Brewfile triage because Home
+  # Manager supplied them; chezmoi's .zshrc needs them from Homebrew instead.
+  - tool: powerlevel10k
+    arch: null
+    brew: powerlevel10k
+    apt: null
+  - tool: zsh-autosuggestions
+    arch: null
+    brew: zsh-autosuggestions
+    apt: null
+  - tool: zsh-syntax-highlighting
+    arch: null
+    brew: zsh-syntax-highlighting
+    apt: null
   # Ghostty is the Mac terminal; this repo already manages its configuration and
   # the migration stages a Dracula fragment for it. Omarchy owns its own terminal.
   - tool: ghostty
