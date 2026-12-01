@@ -89,6 +89,35 @@ Beware `brew uninstall` when doing manual cleanup: it also runs autoremove, so
 removing one formula can sweep unrelated orphaned dependencies in the same
 command. Check its output rather than assuming it removed only what you named.
 
+## The Mac during the transition
+
+The Mac's source is its own checkout, `~/src/github.com/georgef-dev/dotfiles`,
+so `~/dotfiles` and the paths the helpers and Herdr plugins expect keep working.
+Its machine settings are in `~/.config/chezmoi/chezmoi.toml`, profile
+`personal-mac`.
+
+Ownership moves one target at a time. `chezmoi/.chezmoiignore` holds the table:
+a profile ignores every target it does not own, so a host that has not migrated
+keeps its existing configuration. Chezmoi owns Git on the Mac; the shell, Herdr
+and theme are still Home Manager and Stow.
+
+**Home Manager can take a target back.** It still declares the files chezmoi now
+writes, and `hms` runs with `-b bak-<timestamp>`, so it backs up chezmoi's file
+and installs its own store symlink over it without complaining. That is the
+deliberate rollback path while the migration is incomplete, but it also means an
+unrelated `hms` run silently reverts migrated configuration. After any `hms`,
+run `chezmoi verify` and re-apply what it reports. Retiring the corresponding
+Nix module is what makes this stop, and that is a later, separate step.
+
+Apply one target at a time to avoid running the package installer as a side
+effect, because a bare `chezmoi apply` also runs it:
+
+```bash
+chezmoi diff  ~/.config/git     # preview one target
+chezmoi apply ~/.config/git     # apply just that target, no scripts
+chezmoi verify ~/.config/git
+```
+
 ## Adopting this branch on another Omarchy installation
 
 Install chezmoi through `omarchy pkg add chezmoi`. Check out this branch, then run
