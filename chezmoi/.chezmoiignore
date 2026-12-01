@@ -17,7 +17,7 @@ the parent and creating it empty on a host that must stay untouched.
       ".config/omarchy" -}}
 {{- $owned := dict
       "omarchy"      $managed
-      "personal-mac" (list)
+      "personal-mac" (list ".config/git")
       "dev-vm"       (list)
       "work-mac"     (list) -}}
 {{- $mine := index $owned .profile -}}

@@ -15,6 +15,17 @@
     defaultBranch = main
 [pull]
     rebase = true
+# Send GitHub HTTPS URLs over SSH, so git authenticates with this machine's
+# key and no token is stored on disk. This is also what makes `dev clone`
+# work: minidev hardcodes https://github.com/<repo> with no SSH path, and
+# without the rewrite git falls through to a username/password prompt that
+# GitHub has rejected since 2021. It covers checkouts that already have an
+# HTTPS origin too, including minidev's own.
+#
+# Requires this host's key registered for authentication, not only signing:
+#   gh ssh-key add ~/.ssh/id_ed25519.pub --type authentication
+[url "git@github.com:"]
+    insteadOf = https://github.com/
 [push]
     autoSetupRemote = true
 [diff]

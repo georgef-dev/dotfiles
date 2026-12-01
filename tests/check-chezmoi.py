@@ -49,14 +49,26 @@ gitSigningKey = ""
         run('shellcheck', str(script_path))
         managed = run(*args, 'managed').stdout
         data = json.loads(run(*args, 'data').stdout)
-        if profile != 'omarchy':
-            assert '.bashrc' not in managed and '.config/git/config' not in managed
-            assert '.config/herdr/config.toml' not in managed
-            assert '.config/dotfiles/shared.sh' not in managed
-            assert '.config/omarchy/themes/dracula/colors.toml' not in managed
-            # Ignore the DIRECTORIES, not just the files in them: a managed parent
-            # is created empty on a host whose configuration must stay untouched.
-            assert not {'.config/git', '.config/mise'} & set(managed.split())
+        # Which targets each profile has taken over, mirroring .chezmoiignore.
+        # Everything a profile does not own must stay unmanaged, including the
+        # parent DIRECTORY: a managed parent is created empty on a host whose
+        # configuration must stay untouched. Move an entry here only when that
+        # host's ownership has actually been transferred.
+        every_target = {'.bashrc', '.config/dotfiles', '.config/git', '.config/herdr',
+                        '.config/mise', '.config/nix', '.config/omarchy'}
+        owned = {
+            'omarchy': every_target,
+            'personal-mac': {'.config/git'},
+            'dev-vm': set(),
+            'work-mac': set(),
+        }[profile]
+        entries = set(managed.split())
+        for target in every_target:
+            if target in owned:
+                assert target in entries, f'{profile} should manage {target}'
+            else:
+                assert target not in entries, f'{profile} must not manage {target}'
+                assert not [e for e in entries if e.startswith(target + '/')], target
         if profile in ('dev-vm', 'work-mac'):
             result = subprocess.run(('sh', str(script_path)), capture_output=True, text=True)
             assert result.returncode == 1 and 'not migrated' in result.stderr
