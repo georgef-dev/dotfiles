@@ -276,6 +276,13 @@ packages:
     arch: null
     brew: pinentry-mac
     apt: null
+  # minidev's `dev cd` picker. It vendors x86_64-only fzy binaries, which cannot
+  # run on an Apple Silicon Mac, so the Mac needs a native one on PATH. The Dell
+  # keeps working from the vendored copy, so no Arch mapping is needed yet.
+  - tool: fzy
+    arch: null
+    brew: fzy
+    apt: null
   # The installer itself runs `mas install`, so mas must come from the inventory
   # rather than the Nix profile this migration retires.
   - tool: mas
