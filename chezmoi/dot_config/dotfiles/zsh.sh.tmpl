@@ -36,6 +36,24 @@ alias gr='git remote'
 alias grs='git restore'
 alias grst='git restore --staged'
 
+# Listing shortcuts from oh-my-zsh's lib/directories.zsh. These were missed the
+# first time, because only the git/docker plugins were measured and not the lib
+# files: `la` alone accounts for 983 history entries, more than every git alias
+# combined. No --color flag, so they work with both BSD and GNU ls.
+alias la='ls -lAh'
+alias ll='ls -lh'
+alias l='ls -lah'
+alias md='mkdir -p'
+
+# oh-my-zsh aliased grep through the deprecated $GREP_OPTIONS. This keeps the
+# colour without it.
+alias grep='grep --color=auto'
+
+# The lib `nocorrect` aliases for mv, cp, mkdir, man, su and sudo are not
+# carried over. They only matter with `setopt CORRECT`, which is not set here,
+# so they were inert: their history counts are ordinary command use, not
+# evidence the alias did anything.
+
 # fzf pickers. `fzc` is in shared.sh; this one opens the selection in the editor.
 alias inv='nvim $(fzf -m --preview="bat --color=always {}")'
 alias matrix='LC_ALL=C tr -c "[:digit:]" " " < /dev/urandom | dd cbs=$COLUMNS conv=unblock | GREP_COLOR="1;32" grep --color "[^ ]"'
