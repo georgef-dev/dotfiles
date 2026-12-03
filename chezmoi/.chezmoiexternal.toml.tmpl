@@ -1,4 +1,4 @@
-{{ if eq .profile "omarchy" -}}
+{{ if has .profile (list "omarchy" "personal-mac") -}}
 # Same navigation revision as the legacy Nix package; no build is needed.
 [".local/share/dotfiles/herdr/vim-herdr-navigation"]
     type = "archive"
