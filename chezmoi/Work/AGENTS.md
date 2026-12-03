@@ -16,11 +16,10 @@ the one exception: chezmoi manages it, from
 
 ## What belongs in ~/src
 
-All repository checkouts, in the layout `~/src/github.com/<owner>/<repo>`.
-For example, the dotfiles repository is at
-`~/src/github.com/georgef-dev/dotfiles`, which `~/dotfiles` also points to.
+Every repository checkout, in the layout `~/src/github.com/<owner>/<repo>`.
+This includes the dotfiles repository itself.
 
-This layout is not a preference. `minidev` reads it as its `github_root`, so
+The layout is not a preference. `minidev` reads it as its `github_root`, so
 `dev cd <name>` and `dev clone <repo>` both depend on it.
 
 ## Rules for an agent working here

@@ -57,7 +57,7 @@ gitSigningKey = ""
         every_target = {'Work', '.bashrc', '.zshrc', '.config/dotfiles', '.config/git',
                         '.config/herdr', '.config/mise', '.config/nix', '.config/omarchy'}
         owned = {
-            'omarchy': every_target - {'.zshrc', 'Work'},
+            'omarchy': every_target - {'.zshrc'},
             'personal-mac': {'Work', '.zshrc', '.config/dotfiles', '.config/git', '.config/herdr'},
             'dev-vm': set(),
             'work-mac': set(),
