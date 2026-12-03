@@ -6,9 +6,11 @@ onboarding = false
 name = "dracula"
 
 [theme.custom]
-# Keep the panel transparent so it follows the terminal background.
+# Keep the panel transparent so it follows the terminal background, which the
+# shared palette sets to #222430. There is no sidebar_bg token -- theme.custom
+# only overrides colour tokens such as panel_bg and accent -- so setting one
+# made `herdr config check` report an unknown key and changed nothing.
 panel_bg = "reset"
-sidebar_bg = "#222430"
 
 [terminal]
 # Match tmux split-window -c "#{pane_current_path}".
