@@ -43,3 +43,8 @@ the parent and creating it empty on a host that must stay untouched.
 {{ end }}
 {{- if ne .profile "personal-mac" }}.config/dotfiles/zsh.sh
 {{ end }}
+
+{{ if and (eq .profile "omarchy") (not .preferences.manage_omarchy_theme) }}
+# Omarchy owns theme selection and palette files in follow-system mode.
+.config/omarchy/themes/dracula
+{{ end }}

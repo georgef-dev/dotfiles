@@ -1,5 +1,10 @@
 {{- /* Keep the legacy config authoritative while its hosts still use Stow. */ -}}
 {{- $config := include (joinPath .chezmoi.workingTree "herdr/.config/herdr/config.toml") | fromToml -}}
+{{- /* On Omarchy, follow the terminal palette unless shared theming is opted in. */ -}}
+{{- if and (eq .profile "omarchy") (not .preferences.manage_omarchy_theme) -}}
+{{- $_ := set $config.theme "name" "terminal" -}}
+{{- $_ := set $config.theme.custom "surface_dim" "black" -}}
+{{- end -}}
 {{- /* Built-in actions win over custom commands, so free prefix+g for lazygit. */ -}}
 {{- $_ := set $config.keys "goto" "prefix+alt+g" -}}
 {{- range $command := $config.keys.command -}}
