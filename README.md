@@ -1,176 +1,118 @@
-                     __
-                     / _|
-                __ _| |_
-               / _` |  _|
-              | (_| | |
-               \__, |_|
-                __/ |
-               |___/
+# Dotfiles
 
-# Chezmoi dotfiles
+My personal dotfiles, managed with chezmoi on an Omarchy Dell and a MacBook.
+Native package managers install and upgrade global tools and applications;
+Nix supplies project dependencies.
 
-This branch migrates my personal dotfiles to chezmoi on both the Omarchy Dell
-and my personal MacBook. Chezmoi manages shared preferences, shell aliases,
-Git, and Herdr; native package managers own global software. Nix remains for
-project dependencies.
+| Machine | Shell | Global packages | Appearance |
+| --- | --- | --- | --- |
+| Omarchy Dell | Bash | Omarchy/Arch, with selected AUR packages | Omarchy controls desktop, terminal, Neovim, and theme |
+| Personal MacBook | Zsh | Homebrew formulae/casks and Mac App Store | Ghostty uses the shared Dracula palette |
 
-The Dell uses Bash and Omarchy/Arch packages, with Omarchy retaining its desktop,
-terminal, editor, and theme integration. The Mac uses Zsh and Homebrew, with
-Ghostty reading the shared palette. Both use `~/Work` for sessions and
-`~/src/github.com/<owner>/<repo>` for code.
+Both machines share shell aliases, Git preferences, Herdr configuration, and
+minidev integration. `~/Work` is the session root; repositories live under
+`~/src/github.com/<owner>/<repo>`.
 
-See [Using chezmoi](docs/using-chezmoi.md) for daily operation and
-[migration status](docs/chezmoi-migration-status.md) for ownership and remaining
-work. The development VM and work Mac have not migrated.
+## Setup
 
-# Legacy setup: Home Manager and Stow
-
-The instructions below describe the legacy setup retained for the VM and
-infra-nuc, plus the historical Mac configuration. They are not the normal
-setup or update workflow for either migrated personal machine.
+Install chezmoi using the machine's package manager (`omarchy pkg add chezmoi`
+on Omarchy or `brew install chezmoi` on the Mac), then clone this repository:
 
 ```bash
-git clone https://github.com/georgef-dev/dotfiles.git ~/dotfiles
-cd ~/dotfiles && ./helpers/bootstrap          # prints help + which host you are
-./helpers/bootstrap --host <host> --dry-run   # read the plan
-./helpers/bootstrap --host <host>             # apply it
+git clone https://github.com/georgef-dev/dotfiles.git ~/src/github.com/georgef-dev/dotfiles
+cd ~/src/github.com/georgef-dev/dotfiles
+chezmoi --source "$PWD" init
+chezmoi diff
+chezmoi apply --dry-run --verbose
+chezmoi apply
 ```
 
-`--host` is **required** and is checked against this machine's hostname and
-user before anything is touched — applying the wrong host would write into
-another user's home directory. Run bare for the host list.
+Choose `omarchy` or `personal-mac`, preserve the machine's Git identity, and
+inspect existing configuration before applying on a new machine. Local identity
+and signing settings stay in `~/.config/chezmoi/chezmoi.toml`, outside Git.
+See [Using chezmoi](docs/using-chezmoi.md) for prerequisites, ownership, minidev
+setup, backups, and recovery.
 
-On a bare Linux box that is everything: apt prerequisites, Nix, Tailscale,
-Home Manager, the login shell, an SSH key, and the stow packages this host
-wants. On macOS, run it from a **second terminal** so you keep a working
-shell if the new one fails.
-
-Per machine, once:
+## Daily use
 
 ```bash
-gh ssh-key add ~/.ssh/id_ed25519.pub --type authentication   # required: git
-gh ssh-key add ~/.ssh/id_ed25519.pub --type signing          # commits verify
-./helpers/allowed-signers <other-host>                       # verify locally
+chezmoi diff                         # preview changes
+chezmoi apply                        # apply this checkout
+chezmoi verify --exclude scripts     # verify managed files
+chezmoi update                       # pull and apply the checkout's current branch
 ```
 
-# Nix / Home Manager
+Edit the source, commit and push it, then update the other machine. Open a new
+terminal after shell changes. Synchronization is deliberate, not automatic.
 
-Day-to-day tasks: [docs/using-nix-home-manager.md](docs/using-nix-home-manager.md).
+- [Package inventory](chezmoi/.chezmoidata/packages.yaml): native package names,
+  Homebrew casks/taps, and reviewed AUR selections.
+- [Mac App Store inventory](chezmoi/.chezmoidata/mas-apps.yaml): selected store apps.
+- [Shared preferences](chezmoi/.chezmoidata/preferences.yaml): aliases, editor,
+  and portable color palette.
+- [Package decisions](docs/package-cleanup.md): what stays and what was dropped.
 
-Packages and most dotfiles are declared in a flake and pinned by
-`flake.lock`, so both machines get identical versions.
+Normal upgrades belong to the native package manager. Omarchy applies only install
+missing packages; Homebrew applies may upgrade outdated formulae. Removing an
+inventory entry does not uninstall software. Review AUR recipe changes on upgrades.
+
+## Themes and terminals
+
+The Dell follows the theme selected in Omarchy. Chezmoi leaves it alone by
+default, and Herdr uses the terminal palette. Shared-theme application is an
+explicit per-machine opt-in; generated Omarchy theme files stay Omarchy-owned.
+The Mac's Ghostty configuration reads the shared palette. See the
+[theme settings](docs/using-chezmoi.md#shared-preferences-and-themes).
+
+The Dell keeps Omarchy's Neovim configuration. The personal editor configuration
+under `nvim/` remains available, but is not deployed there.
+
+## Project dependencies
+
+Keep language runtimes project-scoped through Nix and direnv. Native Python and
+Ruby remain tool dependencies for Herdr helpers and minidev.
 
 ```bash
-hms                     # rebuild + activate this host
-nix flake check         # validate a change before switching
-nix flake update        # upgrade everything, then hms
-home-manager generations # roll back
-./helpers/doctor        # health check
-./helpers/sync          # reconcile after changing a host's bundles
+cd ~/src/github.com/georgef-dev/dotfiles
+nix develop .#default
 ```
 
-Three hosts, each taking `core.nix` plus the bundles it is for:
-
-| Host | Bundles |
-| --- | --- |
-| `mac` | dev ai infra containers media terminal |
-| `vm-dev-01` | dev ai infra containers media terminal |
-| `infra-nuc` | ai terminal |
-
-Layout:
-
-- `nix/home/core.nix` — portable baseline, on every host
-- `nix/home/extras/` — the bundles (`dev`, `ai`, `infra`, `containers`,
-  `media`, `terminal`)
-- `nix/home/{darwin,linux,server,linux-base}.nix` — platform modules
-- `nix/home/programs/` — zsh, git, direnv, herdr, minidev
-- `nix/pkgs/` — packages not in nixpkgs, pinned to a commit
-- `nix/devshells/` — per-project toolchains
-- `reference/` — retired configs, kept for reference, imported by nothing
-
-# Per-project runtimes
-
-There are no version managers. Each project declares its own toolchain:
+For a project, put the relevant shell reference in its `.envrc`, then run
+`direnv allow`:
 
 ```bash
-echo 'use flake ~/dotfiles#node' > .envrc && direnv allow
+use flake "$HOME/src/github.com/georgef-dev/dotfiles#node"
 ```
 
-Available shells: `default` (python3/node/go), `node`, `python`, `ruby`,
-`rust`. A small fallback set is on `PATH` ambiently for ad-hoc scripts.
+Available shells: `default` (Python/Node/Go), `node`, `python`, `ruby`, and `rust`.
+Nix installation and daemon setup are described in the
+[usage guide](docs/using-chezmoi.md#project-dependencies).
 
-# Homebrew
+## Commit signing and secrets
 
-macOS only, and only for GUI casks and `mas`. Every CLI tool comes from Nix.
-
-# Stow
-
-A few configs Home Manager does not own are still linked with
-[GNU Stow](https://www.gnu.org/software/stow/):
-
-| Package | Why not Home Manager |
-| --- | --- |
-| `nvim` | pins its own plugins via `lazy-lock.json` |
-| `herdr` | its plugins reference absolute `~/dotfiles` paths |
-| `ghostty`, `joplin` | macOS GUI apps |
-
-`helpers/bootstrap` links the ones this host's bundles want, and
-`helpers/sync` relinks or unlinks them when those bundles change. You should
-not need to run `stow` by hand.
-
-# nvim
-
-Open nvim and run `:Lazy`. Plugin versions are pinned in `lazy-lock.json`;
-commit it after `:Lazy update`.
-
-# Commit signing
-
-Commits are signed with **SSH**, not GPG. Each machine signs with an ed25519
-key it generated itself, so no private key ever travels between machines and
-losing one means revoking a single key on GitHub rather than rotating an
-identity everywhere.
-
-`helpers/bootstrap` generates `~/.ssh/id_ed25519` if it is missing. Register
-it once per machine:
+Git uses per-machine SSH signing keys. Private keys, credentials, and application
+runtime state stay outside Git. Register the machine's existing public key for
+both authentication and signing:
 
 ```bash
-gh ssh-key add ~/.ssh/id_ed25519.pub --type signing
 gh ssh-key add ~/.ssh/id_ed25519.pub --type authentication
+gh ssh-key add ~/.ssh/id_ed25519.pub --type signing
+./helpers/allowed-signers
 ```
 
-Until the signing key is registered, commits are still signed locally but
-GitHub shows them as *Unverified*.
+`helpers/allowed-signers` maintains local verification identities. GitHub verifies
+signatures separately using the registered signing key; a locally signed commit
+can still appear unverified there until that key is registered.
 
-Check it works:
+## Other hosts and legacy configuration
 
-```bash
-./helpers/doctor                        # covers format, key, and signing
-git commit --allow-empty -m test && git log --show-signature -1
-```
+The development VM and Shopify work Mac have not adopted this chezmoi setup;
+their profiles remain guarded. The VM and infra-nuc retain the existing
+Home Manager/Stow configuration. Legacy files and helpers remain for those hosts;
+they are not the normal workflow on either migrated personal machine.
 
-## Verifying your own signatures locally
-
-`gpg.ssh.allowedSignersFile` points at `~/.config/git/allowed_signers`, which
-needs one line per machine — without it `git log --show-signature` cannot
-verify even your own commits.
-
-```bash
-./helpers/allowed-signers                  # add this machine
-./helpers/allowed-signers vm-dev-01        # also pull keys from those hosts
-./helpers/allowed-signers --list
-```
-
-Idempotent; re-running updates a key in place rather than duplicating it. The
-principal it writes is `user.email`, which is often *not* the comment baked
-into the key — git matches on the former.
-
-This only affects local verification — GitHub verifies independently from the
-keys registered on your account.
-
-## Revoking a machine
-
-Delete that machine's key from GitHub (Settings → SSH and GPG keys) and drop
-its line from `allowed_signers`. Nothing else needs to change.
+See [legacy Home Manager usage](docs/using-nix-home-manager.md) before working on
+those hosts. Keep Nix project shells when changing global package ownership.
 
 ## The GPG key — REVOKED
 

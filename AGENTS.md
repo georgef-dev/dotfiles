@@ -4,15 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Personal dotfiles: the Omarchy Dell and personal MacBook use chezmoi and native
 global packages, with Nix retained for project dependencies. Read the README,
-`docs/using-chezmoi.md`, and `docs/chezmoi-migration-status.md` for the current
-setup. Home Manager/Stow files remain for legacy hosts; read
+`docs/using-chezmoi.md`, and `docs/package-cleanup.md` for the current setup. Home Manager/Stow files remain for legacy hosts; read
 `docs/using-nix-home-manager.md` before non-trivial legacy Nix changes.
 
-## Chezmoi migration (Omarchy Dell and personal MacBook)
+## Chezmoi setup (Omarchy Dell and personal MacBook)
 
-The user has chosen native global packages and chezmoi-managed configuration,
+The personal machines use native global packages and chezmoi-managed configuration,
 retaining Nix for project dependencies. Read `docs/using-chezmoi.md` and
-`docs/chezmoi-migration-status.md` before working on the migration.
+`docs/package-cleanup.md` before changing this setup.
 `.chezmoiroot` selects `chezmoi/`. The `omarchy` profile is ready to apply in
 full; `personal-mac` owns packages, Zsh/shared preferences, Git, Herdr, and
 `Work/AGENTS.md`. The VM and work-Mac profiles remain guarded. Omarchy owns
