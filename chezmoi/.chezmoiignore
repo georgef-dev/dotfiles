@@ -28,7 +28,8 @@ the parent and creating it empty on a host that must stay untouched.
       "personal-mac" (list
         ".zshrc"
         ".config/dotfiles"
-        ".config/git")
+        ".config/git"
+        ".config/herdr")
       "dev-vm"   (list)
       "work-mac" (list) -}}
 {{- $mine := index $owned .profile -}}

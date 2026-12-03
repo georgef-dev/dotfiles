@@ -118,6 +118,51 @@ chezmoi apply ~/.config/git     # apply just that target, no scripts
 chezmoi verify ~/.config/git
 ```
 
+Naming a target skips every `run_` script, which is what keeps the package
+installer out of the way. It also means the plugin-registration script does not
+run, so after a targeted Herdr apply the three `herdr plugin link` commands have
+to be run by hand. They are idempotent, and the script re-runs harmlessly on the
+first full apply.
+
+### Herdr on the Mac
+
+Chezmoi owns `~/.config/herdr/config.toml`, and the pinned navigation plugin is
+deployed to `~/.local/share/dotfiles/herdr/` from the same archive the Nix
+package used. No plugin comes from `/nix/store` any more:
+
+| Plugin | Source |
+| --- | --- |
+| `georgef.active-pane-sidebar` | this checkout |
+| `georgef.pr-status` | this checkout |
+| `vim-herdr-navigation` | the chezmoi-deployed archive |
+| `waycar` | `~/.local/share/waycar/plugin`, not managed here |
+
+`waycar` is installed outside this repository. Plugin registration only links
+the three sources above, so it is never touched.
+
+`herdr-spreader` was unlinked. `Ctrl+S` then `v` now uses the native workspace
+launcher instead, so the Mac needs no Spreader build and no Shopify dev tooling.
+`Ctrl+S` then `u` opens the PR status board, which was bound in the config but
+had no registered plugin before this.
+
+Herdr's own runtime state -- logs, sockets, `session.json`, `plugins.json` and
+any `herdr plugin install` checkout -- stays in `~/.config/herdr` and outside
+Git. Before this migration `~/.config/herdr` was a folded Stow symlink into the
+repository, so all of it was being written into the working tree; `.gitignore`
+hid it. A before-apply check now refuses to apply while that path is a symlink.
+
+**Stow and chezmoi now disagree about this file.** Re-stowing the `herdr`
+package aborts, because `config.toml` is a real file rather than a link:
+
+```
+cannot stow .../herdr/.config/herdr/config.toml over existing target
+.config/herdr/config.toml since neither a link nor a directory
+```
+
+That is a safe failure -- nothing is overwritten -- but `helpers/sync --apply`
+and `helpers/bootstrap` will stop on it. Drop `herdr` from the Mac's Stow
+packages when retiring Stow on this host.
+
 ## Adopting this branch on another Omarchy installation
 
 Install chezmoi through `omarchy pkg add chezmoi`. Check out this branch, then run

@@ -58,7 +58,7 @@ gitSigningKey = ""
                         '.config/herdr', '.config/mise', '.config/nix', '.config/omarchy'}
         owned = {
             'omarchy': every_target - {'.zshrc'},
-            'personal-mac': {'.zshrc', '.config/dotfiles', '.config/git'},
+            'personal-mac': {'.zshrc', '.config/dotfiles', '.config/git', '.config/herdr'},
             'dev-vm': set(),
             'work-mac': set(),
         }[profile]
