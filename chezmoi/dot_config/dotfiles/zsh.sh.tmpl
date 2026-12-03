@@ -16,47 +16,7 @@ if [[ -f "$HOME/src/github.com/georgef-dev/minidev/dev.sh" ]]; then
   source "$HOME/src/github.com/georgef-dev/minidev/dev.sh"
 fi
 
-# Git shortcuts carried over from oh-my-zsh's git plugin, which this setup no
-# longer loads. Of the 248 aliases those plugins defined, ~/.zsh_history showed
-# 17 ever used and these 11 cover 99.7% of the 787 invocations. `gcm` is left
-# out because it needs oh-my-zsh's git_main_branch helper and `newtask` in
-# shared.sh already does the same job. No docker alias was used even once.
-#
-# These stay here rather than in shared.sh so Omarchy keeps its own Git aliases.
-alias gst='git status'
-alias ga='git add'
-alias gaa='git add --all'
-alias gc='git commit --verbose'
-alias gco='git checkout'
-alias gd='git diff'
-alias gf='git fetch'
-alias gl='git pull'
-alias gp='git push'
-alias gr='git remote'
-alias grs='git restore'
-alias grst='git restore --staged'
-
-# Listing shortcuts from oh-my-zsh's lib/directories.zsh. These were missed the
-# first time, because only the git/docker plugins were measured and not the lib
-# files: `la` alone accounts for 983 history entries, more than every git alias
-# combined. No --color flag, so they work with both BSD and GNU ls.
-alias la='ls -lAh'
-alias ll='ls -lh'
-alias l='ls -lah'
-alias md='mkdir -p'
-
-# oh-my-zsh aliased grep through the deprecated $GREP_OPTIONS. This keeps the
-# colour without it.
-alias grep='grep --color=auto'
-
-# The lib `nocorrect` aliases for mv, cp, mkdir, man, su and sudo are not
-# carried over. They only matter with `setopt CORRECT`, which is not set here,
-# so they were inert: their history counts are ordinary command use, not
-# evidence the alias did anything.
-
-# fzf pickers. `fzc` is in shared.sh; this one opens the selection in the editor.
-alias inv='nvim $(fzf -m --preview="bat --color=always {}")'
-alias matrix='LC_ALL=C tr -c "[:digit:]" " " < /dev/urandom | dd cbs=$COLUMNS conv=unblock | GREP_COLOR="1;32" grep --color "[^ ]"'
+# Portable aliases live in preferences.yaml and are loaded through shared.sh.
 
 # Keep the Herdr sidebar's directory, worktree and git metadata current as the
 # shell moves around. The Bash host does this from PROMPT_COMMAND instead.

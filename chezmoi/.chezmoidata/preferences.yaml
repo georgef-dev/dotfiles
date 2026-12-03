@@ -6,6 +6,26 @@ preferences:
   manage_omarchy_theme: false
   aliases:
     tf: terraform
+    # Portable shortcuts shared by Bash on Omarchy and Zsh on the Mac.
+    gst: "git status"
+    ga: "git add"
+    gaa: "git add --all"
+    gc: "git commit --verbose"
+    gco: "git checkout"
+    gd: "git diff"
+    gf: "git fetch"
+    gl: "git pull"
+    gp: "git push"
+    gr: "git remote"
+    grs: "git restore"
+    grst: "git restore --staged"
+    la: "ls -lAh"
+    ll: "ls -lh"
+    l: "ls -lah"
+    md: "mkdir -p"
+    grep: "grep --color=auto"
+    inv: "nvim $(fzf -m --preview=\"bat --color=always {}\")"
+    matrix: "LC_ALL=C tr -c \"[:digit:]\" \" \" < /dev/urandom | dd cbs=$COLUMNS conv=unblock | GREP_COLOR=\"1;32\" grep --color \"[^ ]\""
     fzc: 'fzf --height $(( ${LINES:-24} / 2 )) -m --preview="bat --color=always {}"'
     newtask: git fetch --no-tags origin main && git checkout main
     rebasemain: git fetch --no-tags origin main && git rebase origin/main
