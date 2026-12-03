@@ -1,6 +1,6 @@
 # Package cleanup decisions
 
-Confirmed choices for the new shared inventory during migration. This is a
+Confirmed choices for the shared personal inventory. This is a
 record of decisions, not a second installation manifest. Package names and
 platform mappings live in `chezmoi/.chezmoidata/packages.yaml`.
 
@@ -235,7 +235,7 @@ or initialize rtk's agent hooks. Keybase's vendor post-install hook sets up the
 ## Mac package triage
 
 Dependency management on the personal Mac moves from Home Manager to Homebrew
-plus `mas`, per `chezmoi-migration-goal.md`. This section records that pass;
+plus `mas`, with Nix retained for project dependencies. This section records that pass;
 `chezmoi/.chezmoidata/packages.yaml` and the new `mas-apps.yaml` hold the
 resulting mappings. Nothing is uninstalled by this decision; the legacy
 `brew/.Brewfile` and Home Manager modules remain in place until the Mac's
