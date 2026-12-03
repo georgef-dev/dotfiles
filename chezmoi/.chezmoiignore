@@ -8,6 +8,7 @@ directory, not a file inside it: naming only the file leaves chezmoi managing
 the parent and creating it empty on a host that must stay untouched.
 */ -}}
 {{- $managed := list
+      "Work"
       ".bashrc"
       ".zshrc"
       ".config/dotfiles"
@@ -26,6 +27,7 @@ the parent and creating it empty on a host that must stay untouched.
         ".config/nix"
         ".config/omarchy")
       "personal-mac" (list
+        "Work"
         ".zshrc"
         ".config/dotfiles"
         ".config/git"

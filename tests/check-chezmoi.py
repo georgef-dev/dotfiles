@@ -54,11 +54,11 @@ gitSigningKey = ""
         # parent DIRECTORY: a managed parent is created empty on a host whose
         # configuration must stay untouched. Move an entry here only when that
         # host's ownership has actually been transferred.
-        every_target = {'.bashrc', '.zshrc', '.config/dotfiles', '.config/git',
+        every_target = {'Work', '.bashrc', '.zshrc', '.config/dotfiles', '.config/git',
                         '.config/herdr', '.config/mise', '.config/nix', '.config/omarchy'}
         owned = {
-            'omarchy': every_target - {'.zshrc'},
-            'personal-mac': {'.zshrc', '.config/dotfiles', '.config/git', '.config/herdr'},
+            'omarchy': every_target - {'.zshrc', 'Work'},
+            'personal-mac': {'Work', '.zshrc', '.config/dotfiles', '.config/git', '.config/herdr'},
             'dev-vm': set(),
             'work-mac': set(),
         }[profile]
