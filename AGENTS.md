@@ -2,9 +2,13 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Personal dotfiles: one CLI environment across macOS and Linux, driven by a Nix flake + Home Manager, with GNU Stow for the few configs Home Manager does not own. The README and `docs/using-nix-home-manager.md` are the full user docs; read the latter before non-trivial Nix changes.
+Personal dotfiles: the Omarchy Dell and personal MacBook use chezmoi and native
+global packages, with Nix retained for project dependencies. Read the README,
+`docs/using-chezmoi.md`, and `docs/chezmoi-migration-status.md` for the current
+setup. Home Manager/Stow files remain for legacy hosts; read
+`docs/using-nix-home-manager.md` before non-trivial legacy Nix changes.
 
-## Chezmoi migration (Omarchy first)
+## Chezmoi migration (Omarchy Dell and personal MacBook)
 
 The user has chosen native global packages and chezmoi-managed configuration,
 retaining Nix for project dependencies. Read `docs/using-chezmoi.md` and

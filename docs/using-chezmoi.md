@@ -1,9 +1,10 @@
-# Using chezmoi on the Omarchy Dell
+# Using chezmoi on the Omarchy Dell and personal MacBook
 
-The Dell is the first migrated host. Chezmoi manages a small CLI baseline and
-Git/Bash preferences and Herdr configuration. Omarchy still manages its desktop,
-terminal, and Neovim configuration. The personal Mac has also switched to
-chezmoi. The VM and infra-nuc retain their existing Home Manager/Stow setups.
+Both the Omarchy Dell and personal MacBook use chezmoi for their migrated
+configuration and native package managers for global software. Shared preferences
+cover aliases, Git, and Herdr. The Dell uses Bash and preserves Omarchy's desktop,
+terminal, Neovim, and theme integration; the Mac uses Zsh and a shared Ghostty
+palette. The VM and infra-nuc retain their existing Home Manager/Stow setups.
 
 ## Source and local settings
 

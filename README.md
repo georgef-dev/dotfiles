@@ -7,16 +7,27 @@
                 __/ |
                |___/
 
-# Omarchy migration
+# Chezmoi dotfiles
 
-The Dell now uses an initial chezmoi setup with native Arch packages. See
-[Using chezmoi](docs/using-chezmoi.md) for operation and setup, and
-[migration status](docs/chezmoi-migration-status.md) for remaining work.
+This branch migrates my personal dotfiles to chezmoi on both the Omarchy Dell
+and my personal MacBook. Chezmoi manages shared preferences, shell aliases,
+Git, and Herdr; native package managers own global software. Nix remains for
+project dependencies.
 
-The setup and Nix/Home Manager instructions below still apply to the existing
-Mac, VM, and infra-nuc. Do not run that Debian-oriented bootstrap on Omarchy.
+The Dell uses Bash and Omarchy/Arch packages, with Omarchy retaining its desktop,
+terminal, editor, and theme integration. The Mac uses Zsh and Homebrew, with
+Ghostty reading the shared palette. Both use `~/Work` for sessions and
+`~/src/github.com/<owner>/<repo>` for code.
 
-# Setup
+See [Using chezmoi](docs/using-chezmoi.md) for daily operation and
+[migration status](docs/chezmoi-migration-status.md) for ownership and remaining
+work. The development VM and work Mac have not migrated.
+
+# Legacy setup: Home Manager and Stow
+
+The instructions below describe the legacy setup retained for the VM and
+infra-nuc, plus the historical Mac configuration. They are not the normal
+setup or update workflow for either migrated personal machine.
 
 ```bash
 git clone https://github.com/georgef-dev/dotfiles.git ~/dotfiles

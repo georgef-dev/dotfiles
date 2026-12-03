@@ -1,5 +1,11 @@
 # Migration status
 
+This branch migrates my dotfiles to chezmoi on **both the Omarchy Dell and my
+personal MacBook**. Both use native global packages and shared preferences;
+Nix remains available for project dependencies. The Dell follows Omarchy's theme,
+while the Mac uses its shared Ghostty palette. VM and work-Mac migration remain
+pending. Per-host history and validation are recorded below.
+
 ## Omarchy Dell: CLI and core Herdr migration
 
 The first implementation is on `plan/chezmoi-migration`, following the
