@@ -320,8 +320,12 @@ selected across personal machines; the Mac uses Colima as its Docker backend.
 Dracula palette. Chezmoi renders `~/.config/dotfiles/shared.sh`, sourced after
 Omarchy's Bash defaults. It is also written using shell syntax usable from Zsh;
 the Mac's Zsh fragment sources it as well.
-The selected aliases are `tf`, `fzc`, `newtask`, `rebasemain`, and `oops`; `dps`
-is a shared function that respects Omarchy's Docker authorization requirement.
+Portable Mac aliases are shared with the Dell, including `la`, `ll`, `l`, `md`,
+`gst`, `ga`, `gaa`, `gc`, `gco`, `gd`, `gf`, `gl`, `gp`, `gr`, `grs`, `grst`,
+`grep`, `inv`, and `matrix`, alongside `tf`, `fzc`, `newtask`, `rebasemain`, and
+`oops`. The `dps` function respects Omarchy's Docker authorization requirement.
+Listing shortcuts call `ls`, so they retain Omarchy's `eza` integration when
+available. Shell-specific prompt and startup hooks stay in their own fragments.
 `oops` still means `git reset --soft HEAD~1`, so use it deliberately. Secret
 loaders, branch-deletion helpers, and the old `glow` reader are not migrated.
 

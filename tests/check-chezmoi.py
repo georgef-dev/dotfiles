@@ -225,6 +225,19 @@ gitSigningKey = ""
                               'source "$1"; alias tf; alias rebasemain; printf "%s\\n" "$EDITOR"',
                               'bash', str(shared)).stdout
                 assert 'terraform' in aliases and 'git rebase origin/main' in aliases and 'nvim' in aliases
+                # Exercise actual alias expansion and paths with spaces, not only definitions.
+                listing = root / 'listing with spaces'
+                listing.mkdir()
+                (listing / '.hidden').write_text('')
+                (listing / 'visible').write_text('')
+                result = run('bash', '--noprofile', '--norc', '-c',
+                             """shopt -s expand_aliases; source "$1"; eval 'la "$2"'""",
+                             'bash', str(shared), str(listing)).stdout
+                assert '.hidden' in result and 'visible' in result
+                assert not {'matrix', 'inv', 'gst', 'la'} - set(data['preferences']['aliases'])
+                # The Mac must not redefine these shared aliases later in its Zsh fragment.
+                zsh_source = (REPO / 'chezmoi/dot_config/dotfiles/zsh.sh.tmpl').read_text()
+                assert not [line for line in zsh_source.splitlines() if line.startswith('alias ')]
                 for needs_sudo in (0, 1):
                     result = run('bash', '--noprofile', '--norc', '-c',
                                  'source "$1"; docker() { printf "docker:%s\\n" "$*"; }; '
