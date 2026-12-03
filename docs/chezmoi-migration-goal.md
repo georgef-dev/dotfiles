@@ -1,6 +1,8 @@
 # Goal: a familiar environment with native package management
 
-Status: initial Omarchy CLI slice applied; broader migration remains in progress.
+Status: this branch migrates the personal Omarchy Dell and MacBook to chezmoi
+and native global packages. Both personal machines now use the new setup; the
+VM and work-Mac migrations remain pending.
 See [migration status](chezmoi-migration-status.md) for verified work and next steps.
 Start with the [migration plan](chezmoi-migration-plan.md) on this branch.
 
@@ -19,9 +21,9 @@ that capability independently of retiring Home Manager and global Nix packages.
 
 | Machine | Intended treatment |
 | --- | --- |
-| Personal MacBook | Second target to validate portability; Homebrew for native packages and applications |
+| Personal MacBook | Migrated to chezmoi; Homebrew for native packages and applications |
 | Development VM | Shared development workflow; apt for native packages |
-| Dell XPS running Omarchy (`gf-omarchy`) | First migration target; Omarchy/Arch package tooling and desktop integration |
+| Dell XPS running Omarchy (`gf-omarchy`) | Migrated to chezmoi; Omarchy/Arch packages and maintained desktop integration |
 | Shopify-managed work MacBook | Optional, selective reuse within employer constraints; drift is expected |
 
 The repository also defines `infra-nuc`. Its continued role is an open question;

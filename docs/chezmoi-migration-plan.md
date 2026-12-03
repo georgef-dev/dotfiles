@@ -1,14 +1,14 @@
-# Chezmoi migration plan: Omarchy first
+# Chezmoi migration plan: Omarchy Dell and personal MacBook
 
-Read the [goal and boundaries](chezmoi-migration-goal.md) first. Implementation
-has started on the Dell XPS running Omarchy; consult the
-[migration status](chezmoi-migration-status.md) before continuing on this branch.
-There is no need to merge the PR before continuing the work.
+This branch now migrates both personal machines to chezmoi and native global
+packages, retaining Nix for project dependencies. Read the
+[goal and boundaries](chezmoi-migration-goal.md) and current
+[migration status](chezmoi-migration-status.md) before continuing.
 
-The Dell is new and only starting to be used, making it the first target with
-less established configuration to disrupt. Build the shared setup here, validate
-portability on the personal Mac next, and migrate the development VM afterward.
-Keep the Mac's and VM's current environments working in the meantime.
+The staged plan below records the original Dell-first, Mac-second migration
+sequence. Both personal machines now use chezmoi; remaining host work concerns
+the development VM and optional selective work-Mac adoption. Historical steps
+do not mean the Mac is still waiting to migrate.
 
 ## 1. Inspect the Dell and establish the current state
 
