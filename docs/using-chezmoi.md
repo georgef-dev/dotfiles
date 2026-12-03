@@ -2,8 +2,8 @@
 
 The Dell is the first migrated host. Chezmoi manages a small CLI baseline and
 Git/Bash preferences and Herdr configuration. Omarchy still manages its desktop,
-terminal, and Neovim configuration. The personal Mac, VM, and infra-nuc retain Home Manager and
-Stow for now. Their existing bootstrap and `hms` commands are unchanged.
+terminal, and Neovim configuration. The personal Mac has also switched to
+chezmoi. The VM and infra-nuc retain their existing Home Manager/Stow setups.
 
 ## Source and local settings
 
@@ -12,18 +12,15 @@ Documentation, legacy Stow directories, and Nix modules are not copied into HOME
 `chezmoi source-path` shows the source directory in use.
 
 Every checkout belongs at `~/src/github.com/<owner>/<repo>`, and `~/Work` is a
-session root that holds no code. `Work/AGENTS.md` states that split for any
-agent session. The Mac follows it: its source is
-`~/src/github.com/georgef-dev/dotfiles`.
+session root. Both personal machines use `~/src/github.com/georgef-dev/dotfiles`
+as the active checkout. `Work/AGENTS.md` describes this layout to agent sessions.
 
-**The Dell does not follow it yet.** Its checkout is still `~/Work/dotfiles`,
-which is the arrangement `Work/AGENTS.md` tells agents not to use, so moving it
-to `~/src/github.com/georgef-dev/dotfiles` is outstanding work. The move is not
-only a `git clone`: `sourceDir` is recorded in that machine's
-`~/.config/chezmoi/chezmoi.toml`, so `chezmoi init --source` has to run again,
-and any project `.envrc` that references the flake by absolute path needs the
-new location. Templates render paths from `.chezmoi.workingTree`, so a plain
-`chezmoi apply` after the move rewrites the affected files.
+The Dell's former checkout under `~/Work` was relocated intact. Its previous
+`~/src` checkout and local chezmoi config were preserved under
+`~/.local/state/dotfiles/backups/layout-20261203T020252Z/`. Chezmoi's `sourceDir`
+and rendered plugin/helper paths now use the canonical location. No project
+`.envrc` references to the old absolute checkout path were found under `~/src`
+or `~/Work` during relocation. Future moves must update those references too.
 
 Machine settings live outside Git in `~/.config/chezmoi/chezmoi.toml`: profile,
 Git name/email, and an optional SSH signing public-key path. Initialization prompts
@@ -32,10 +29,12 @@ An empty signing-key setting leaves signing disabled; test a key before enabling
 it. `helpers/allowed-signers` can maintain local verification identities once Git
 identity is configured. Never track private keys or credentials.
 
-`omarchy` is ready to apply in full. `personal-mac` installs packages but still
-ignores managed configuration (`.bashrc`, Git, Herdr, theme), same as `dev-vm`
-and `work-mac`, which still fail before installing anything. These guards are
-intentional until each machine has been assessed and migrated.
+`omarchy` manages Bash/shared preferences, Git, Herdr, Nix/mise overrides, and
+`Work/AGENTS.md`. `personal-mac` manages Zsh/shared preferences, Git, Herdr,
+`Work/AGENTS.md`, and native packages. Its Ghostty config includes the shared
+palette. Omarchy's terminal/editor theme remains OS-owned by default.
+`dev-vm` and `work-mac` still ignore managed configuration and reject installation.
+The ownership table in `.chezmoiignore` is authoritative.
 
 ## Everyday commands
 
@@ -58,7 +57,8 @@ Open a new terminal to load shell changes.
 
 `chezmoi/.chezmoidata/packages.yaml` is the authoritative inventory for this first
 CLI slice. Each tool records native package names; the installer uses the Arch
-mapping on Omarchy. Homebrew and apt mappings are preparation, not tested support. Entries marked
+mapping on Omarchy. Homebrew mappings are used on the personal Mac; apt mappings
+remain provisional until the VM migration. Entries marked
 `source: aur` use `omarchy pkg aur add`; unmarked entries use repository packages.
 AUR recipe changes should be reviewed during normal package upgrades.
 `nix` is project infrastructure; its Mac installation path remains a later choice.
@@ -111,14 +111,14 @@ Its machine settings are in `~/.config/chezmoi/chezmoi.toml`, profile
 
 Ownership moves one target at a time. `chezmoi/.chezmoiignore` holds the table:
 a profile ignores every target it does not own, so a host that has not migrated
-keeps its existing configuration. Chezmoi owns Git on the Mac; the shell, Herdr
-and theme are still Home Manager and Stow.
+keeps its existing configuration. Chezmoi owns the Mac's shell, shared preferences,
+Git, and Herdr. Ghostty reads the shared palette through its config include.
 
-**Home Manager can take a target back.** It still declares the files chezmoi now
+**Legacy Home Manager commands can take a target back.** It still declares the files chezmoi now
 writes, and `hms` runs with `-b bak-<timestamp>`, so it backs up chezmoi's file
 and installs its own store symlink over it without complaining. That is the
-deliberate rollback path while the migration is incomplete, but it also means an
-unrelated `hms` run silently reverts migrated configuration. After any `hms`,
+legacy behavior, not the normal migrated workflow. An unrelated `hms` run can
+silently revert migrated configuration. After any `hms`,
 run `chezmoi verify` and re-apply what it reports. Retiring the corresponding
 Nix module is what makes this stop, and that is a later, separate step.
 
@@ -219,22 +219,19 @@ then run `direnv allow` in that project. The Bash hook loads direnv after Omarch
 initializes its shell. The existing `~/dotfiles` references on legacy hosts
 remain valid there.
 
-These examples use the canonical `~/src` location, which the Dell already has: a
-checkout was left there when its chezmoi source was put under `~/Work`. Until
-that source moves, the Dell has two checkouts, and only the `~/Work` one is the
-source chezmoi applies from.
-
 ## Checks and recovery
 
 ```bash
-python3 tests/check-chezmoi.py
+python3 tests/check-chezmoi.py --profile omarchy
 python3 -m unittest discover -s tests -p test_herdr_workspace.py
 shellcheck chezmoi/dot_bashrc
 chezmoi execute-template < chezmoi/dot_config/dotfiles/bash.sh.tmpl | shellcheck -s bash -
 chezmoi verify
 ```
 
-The integration check renders all profiles, checks script syntax, verifies
+Without `--profile`, the integration check covers all profiles and requires
+`zsh` for the Mac syntax checks. A Bash-only Dell can select `--profile omarchy`;
+this does not silently skip any checks within that profile. The check verifies
 non-migrated profile guards, and on Omarchy applies twice to a temporary HOME with
 package/plugin command stubs and a local archive fixture. It never downloads
 third-party code, installs packages, or changes the real HOME.
@@ -322,34 +319,36 @@ selected across personal machines; the Mac uses Colima as its Docker backend.
 `chezmoi/.chezmoidata/preferences.yaml` holds the shared editor, aliases, and
 Dracula palette. Chezmoi renders `~/.config/dotfiles/shared.sh`, sourced after
 Omarchy's Bash defaults. It is also written using shell syntax usable from Zsh;
-the Mac migration must wire it into the Mac's shell after transferring ownership.
+the Mac's Zsh fragment sources it as well.
 The selected aliases are `tf`, `fzc`, `newtask`, `rebasemain`, and `oops`; `dps`
 is a shared function that respects Omarchy's Docker authorization requirement.
 `oops` still means `git reset --soft HEAD~1`, so use it deliberately. Secret
 loaders, branch-deletion helpers, and the old `glow` reader are not migrated.
 
-Chezmoi renders the palette into
-`~/.config/omarchy/themes/dracula/colors.toml`. An after-apply script calls
-`omarchy theme set dracula` when the selected theme or palette changes. Omarchy
-then generates and reloads its supported app configurations. Generated files
-under `~/.local/state/omarchy/current/theme` are never chezmoi targets. Theme
-switching follows Omarchy's maintained editor integration; this does not migrate
-the personal Neovim configuration. The theme supplies colors only, no wallpaper.
+The Dell follows whichever theme you select in Omarchy. By default,
+`preferences.manage_omarchy_theme` is `false`: chezmoi does not deploy the custom
+Dracula palette or run a theme-switch command. Palette changes from the Mac
+therefore do not change the Dell's active theme. Herdr uses its `terminal` theme
+in this mode, matching Omarchy's defaults rather than pinning Dracula. The Mac
+keeps its Dracula Herdr theme. Existing local Dracula theme
+files are left in place, not removed.
 
-For non-Omarchy Ghostty, the same colors render into
-`~/.config/dotfiles/ghostty-theme`. The Mac agent should replace the old static
-`theme = Dracula Dusk` setting with a `config-file` include of that fragment
-when migrating Ghostty ownership. Do not add that include on Omarchy: its
-terminal already includes Omarchy's dynamic theme. This fragment is staged for
-the Mac handoff and is not loaded by the Dell terminal.
+To explicitly opt a host into the shared theme, add the following under
+`[data.preferences]` in that host's local chezmoi config:
 
-Edit shared source, commit/push, then pull/apply on other migrated hosts. This
-is deliberate synchronization, not a background service. Theme switching from
-Omarchy's menu remains available and an unchanged chezmoi apply does not undo
-it. To reselect the committed theme explicitly, run `omarchy theme set dracula`.
-To change the shared Dracula colors, edit the palette in `preferences.yaml` and
-apply. For another named Omarchy theme, change `preferences.theme`; the custom
-Dracula palette and portable Ghostty fragment remain Dracula until edited.
+```toml
+manage_omarchy_theme = true
+```
 
-Mac/VM profiles remain guarded and have not been applied. App settings stored
+In that mode chezmoi renders `~/.config/omarchy/themes/dracula/colors.toml` and
+calls `omarchy theme set` when the preference/palette changes. Generated app
+files under `~/.local/state/omarchy/current/theme` always remain Omarchy-owned.
+The personal Neovim configuration is still deferred.
+
+For the Mac, colors render into `~/.config/dotfiles/ghostty-theme`, included by
+its Ghostty config. Do not include that fragment on Omarchy: its terminal already
+loads Omarchy's dynamic theme. Commit/push preferences and pull/apply on other
+migrated hosts for deliberate synchronization; there is no background sync.
+
+The VM/work-Mac profiles remain guarded. App settings stored
 in databases or cloud accounts still use each app's own synchronization.

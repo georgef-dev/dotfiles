@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Render every profile and exercise the Omarchy apply without installing packages."""
+import argparse
 import hashlib
 import io
 import json
@@ -18,7 +19,11 @@ def run(*args, **kwargs):
     return subprocess.run(args, check=True, text=True, capture_output=True, **kwargs)
 
 
-for profile in ('omarchy', 'personal-mac', 'dev-vm', 'work-mac'):
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--profile', action='append', choices=('omarchy', 'personal-mac', 'dev-vm', 'work-mac'))
+profiles = parser.parse_args().profile or ('omarchy', 'personal-mac', 'dev-vm', 'work-mac')
+
+for profile in profiles:
     with tempfile.TemporaryDirectory(prefix='dotfiles-chezmoi-') as directory:
         root = Path(directory)
         home = root / 'home'
@@ -77,6 +82,8 @@ gitSigningKey = ""
         assert ('.config/dotfiles/zsh.sh' in entries) == wants_zsh, profile
 
         if profile == 'personal-mac':
+            mac_herdr = tomllib.loads(run(*args, 'cat', str(home / '.config/herdr/config.toml')).stdout)
+            assert mac_herdr['theme']['name'] == 'dracula'
             rc = run(*args, 'cat', str(home / '.zshrc')).stdout
             # Assert against code only. Every one of these phrases also appears
             # in a comment, so matching the whole file proves nothing.
@@ -178,8 +185,25 @@ gitSigningKey = ""
                 calls = log.read_text().splitlines()
                 assert len(calls) == 2, 'expected one repository and one AUR call across apply/reapply'
                 assert calls[0].startswith('pkg add ')
-                assert theme_log.read_text().splitlines() == ['theme set dracula'], 'theme reapplied without a source change'
-                colors = tomllib.loads((home / '.config/omarchy/themes/dracula/colors.toml').read_text())
+                assert not theme_log.exists(), 'default apply must preserve the selected Omarchy theme'
+                assert '.config/omarchy/themes/dracula/colors.toml' not in entries
+                palette = run(*args, 'execute-template', input=(
+                    REPO / 'chezmoi/dot_config/omarchy/themes/dracula/colors.toml.tmpl').read_text()).stdout
+                colors = tomllib.loads(palette)
+                # Opt-in must still manage the palette and invoke the supported theme command.
+                pinned_config = root / 'pinned.toml'
+                pinned_config.write_text(config.read_text() + '\n[data.preferences]\nmanage_omarchy_theme = true\n')
+                pinned_args = (*args, '--config', str(pinned_config))
+                assert '.config/omarchy/themes/dracula/colors.toml' in run(*pinned_args, 'managed').stdout
+                pinned_herdr = tomllib.loads(run(*pinned_args, 'cat', str(home / '.config/herdr/config.toml')).stdout)
+                assert pinned_herdr['theme']['name'] == 'dracula'
+                pinned_script = root / 'pinned-theme.sh'
+                pinned_script.write_text(run(*pinned_args, 'execute-template', input=(
+                    REPO / 'chezmoi/run_onchange_after_zz-theme.sh.tmpl').read_text()).stdout)
+                run('shellcheck', str(pinned_script))
+                run('sh', str(pinned_script), env=env)
+                assert theme_log.read_text().splitlines() == ['theme set dracula']
+                theme_log.unlink()
                 assert colors['background'] == '#222430'
                 assert colors['accent'] == '#bd93f9'
                 ghostty = (home / '.config/dotfiles/ghostty-theme').read_text()
@@ -189,7 +213,7 @@ gitSigningKey = ""
                 # Exercise Omarchy's real renderer in isolated state, never live config.
                 staged = home / '.local/state/omarchy/current/next-theme'
                 staged.mkdir(parents=True)
-                (staged / 'colors.toml').write_text((home / '.config/omarchy/themes/dracula/colors.toml').read_text())
+                (staged / 'colors.toml').write_text(palette)
                 run('/usr/share/omarchy/bin/omarchy-theme-set-templates',
                     env=dict(os.environ, HOME=str(home), OMARCHY_PATH='/usr/share/omarchy'))
                 generated = (staged / 'ghostty.conf').read_text()
@@ -221,6 +245,8 @@ gitSigningKey = ""
                 disabled = tomllib.loads((home / '.config/mise/config.toml').read_text())['settings']['disable_tools']
                 assert 'gh' in disabled
                 assert not {'claude', 'codex', 'opencode'} & set(disabled), 'keep the selected Omarchy AI tools enabled'
+                assert settings['theme']['name'] == 'terminal', 'Herdr should follow the Omarchy terminal palette'
+                assert settings['theme']['custom']['surface_dim'] == 'black'
                 assert settings['keys']['prefix'] == 'ctrl+s'
                 assert settings['keys']['goto'] == 'prefix+alt+g', 'pane search must not shadow lazygit'
                 lazygit_command = next(entry for entry in settings['keys']['command'] if entry['key'] == 'prefix+g')

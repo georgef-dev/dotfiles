@@ -2,6 +2,8 @@
 preferences:
   editor: nvim
   theme: dracula
+  # Follow Omarchy's selected theme unless this host explicitly opts in.
+  manage_omarchy_theme: false
   aliases:
     tf: terraform
     fzc: 'fzf --height $(( ${LINES:-24} / 2 )) -m --preview="bat --color=always {}"'

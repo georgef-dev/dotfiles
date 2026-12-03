@@ -10,7 +10,9 @@ The user has chosen native global packages and chezmoi-managed configuration,
 retaining Nix for project dependencies. Read `docs/using-chezmoi.md` and
 `docs/chezmoi-migration-status.md` before working on the migration.
 `.chezmoiroot` selects `chezmoi/`. The `omarchy` profile is ready to apply in
-full; `personal-mac` installs packages but its config targets stay guarded.
+full; `personal-mac` owns packages, Zsh/shared preferences, Git, Herdr, and
+`Work/AGENTS.md`. The VM and work-Mac profiles remain guarded. Omarchy owns
+its theme selection by default; shared-theme application is opt-in.
 Machine identity belongs in local chezmoi data, not shared templates.
 Use `python3 tests/check-chezmoi.py` and `chezmoi diff` for this slice; preserve
 Omarchy's maintained startup/defaults. The Nix/Home Manager conventions below

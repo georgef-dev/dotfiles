@@ -40,13 +40,10 @@ See [Using chezmoi](using-chezmoi.md) for daily commands and recovery.
   temporary-HOME apply/reapply, and shell syntax checks. An independent agent
   reviewed initial configuration and package integration.
 
-The original checkout under `~/src/github.com/georgef-dev/dotfiles` was left
-untouched. The active chezmoi checkout is `~/Work/dotfiles` on the PR branch.
+The active Dell checkout is now `~/src/github.com/georgef-dev/dotfiles`. The
+previous checkout at that location was preserved in a layout backup before
+relocating the active source from `~/Work`; see the usage document.
 
-That arrangement is now outstanding work rather than the intended layout.
-`~/Work` is a session root holding no code on both personal machines, and
-`Work/AGENTS.md` says so, so the Dell's source has to move to the `~/src`
-checkout it already has. See the usage document for what the move involves.
 Backups of the initial target files are outside Git; see the usage document.
 
 ### Dell audit: 2026-11-12
@@ -84,13 +81,13 @@ outside chezmoi ownership.
   on the Mac. They are not implicitly retained or dropped. Linux service choices
   beyond the selected Docker/Nix baseline have not been newly migrated.
 
-### Personal Mac handoff
+### Personal Mac migration
 
 Continue on `plan/chezmoi-migration`, draft PR #13. Read the goal, plan, usage
 instructions, and [package decisions](package-cleanup.md) before implementation.
-The personal-Mac profile's package install is no longer guarded; its config
-targets (`.bashrc`, Git, Herdr, theme) remain guarded and ignored, same as the VM
-and work Mac, pending a separate configuration-ownership transfer.
+The personal Mac has switched to chezmoi, as confirmed by the user. Its profile
+owns packages, Zsh/shared preferences, Git, Herdr, and `Work/AGENTS.md`. Bash and
+Omarchy-only configuration remain excluded; VM/work-Mac profiles stay guarded.
 
 Homebrew formula/cask/tap selection and `mas` app selection are implemented from
 the shared inventory (`chezmoi/.chezmoidata/packages.yaml` and the new
@@ -103,13 +100,12 @@ Rendering, `shellcheck`, and a stubbed-command run of the `personal-mac` branch
 of `run_onchange_before_install-packages.sh.tmpl` pass in
 `tests/check-chezmoi.py`, and the Omarchy render was diffed against the base
 revision to confirm it is byte-identical. Individual commands were exercised
-against live Homebrew during review. A full `chezmoi apply` on this Mac still
-has not run.
+against live Homebrew during review. These were pre-migration checks; the user has since confirmed the Mac switch.
+This Dell session does not independently re-audit live Mac state.
 
 Preserve Colima as the Mac Docker backend, project-scoped runtimes, local
 identity/signing, and Nix project dependencies. Transfer configuration ownership
-in small verified steps before retiring Home Manager/Stow on that host. Mac
-config transfer, VM, and work-machine validation are still pending.
+in small verified steps before retiring Home Manager/Stow on that host. VM and work-machine migration remain pending.
 
 #### Homebrew tap trust
 
@@ -170,8 +166,8 @@ caught three gaps worth naming:
   caught this after the audit had already missed it; it is now mapped. Only
   `nix` (no Homebrew package) and `tla-tools` (deferred) remain null.
 
-The audit also showed the shadowing problem concretely: `claude`, `codex`,
-`opencode`, and `rtk` all resolve to `~/.nix-profile/bin`, so the Homebrew copies
+The pre-migration audit also showed the shadowing problem concretely: `claude`, `codex`,
+`opencode`, and `rtk` all resolved to `~/.nix-profile/bin` during that audit, so the Homebrew copies
 sit unused and fall behind (`claude-code` 2.1.223 against 2.1.326 available).
 Nothing upgrades what nothing runs, which is the argument for completing the
 PATH handover rather than leaving the two package managers coexisting.
@@ -199,17 +195,17 @@ Two machine problems surfaced and are not fixed by this change:
 
 | Machine | Status |
 | --- | --- |
-| Personal MacBook | Package inventory implemented and tested (render/shellcheck/stubbed-run only); not yet applied for real. Config ownership (shell/Git/Herdr/theme) still on Home Manager/Stow. |
+| Personal MacBook | Switched to chezmoi per user confirmation; owns packages, Zsh/shared preferences, Git, Herdr, and Work session instructions. |
 | Development VM | Not migrated; existing HM/Stow setup retained. apt mappings are provisional. |
 | Shopify work MacBook | Not migrated; selective future adoption only. |
 | infra-nuc | Existing setup retained; migration scope still unresolved. |
 
 The VM and work-Mac profiles still fail before package installation and ignore
 the new managed files — rendered/guard checks only, not real platform validation.
-The personal-Mac profile now installs packages but still ignores the new managed
-configuration files, for the same reason.
-No Home Manager modules or Stow packages were removed, and no other host was
-activated or changed.
+The personal-Mac profile installs packages and manages its migrated configuration
+according to the explicit ownership table.
+Legacy modules remain in the repository for hosts not yet migrated. No VM or
+work-machine setup was activated by this Dell work.
 
 ## Herdr migration details
 
@@ -253,5 +249,6 @@ The user selected Dracula as the shared color preference. The new data source
 palette-only Dracula theme, and a matching portable Ghostty palette fragment.
 Omarchy retains ownership of generated app theming; personal Neovim migration
 remains deferred. Bash loads the shared shell fragment after Omarchy defaults.
-Mac shell/Ghostty integration is prepared in source and documented, but profile
-activation and transfer from Home Manager/Stow still require the Mac migration.
+Mac shell/Ghostty integration is active in the migrated profile. The Dell now
+follows the theme selected through Omarchy: shared-theme management is opt-in,
+so Mac palette updates do not reset the Dell's theme.
