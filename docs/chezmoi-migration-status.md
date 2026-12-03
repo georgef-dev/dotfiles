@@ -42,6 +42,11 @@ See [Using chezmoi](using-chezmoi.md) for daily commands and recovery.
 
 The original checkout under `~/src/github.com/georgef-dev/dotfiles` was left
 untouched. The active chezmoi checkout is `~/Work/dotfiles` on the PR branch.
+
+That arrangement is now outstanding work rather than the intended layout.
+`~/Work` is a session root holding no code on both personal machines, and
+`Work/AGENTS.md` says so, so the Dell's source has to move to the `~/src`
+checkout it already has. See the usage document for what the move involves.
 Backups of the initial target files are outside Git; see the usage document.
 
 ### Dell audit: 2026-11-12

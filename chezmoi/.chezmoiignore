@@ -19,6 +19,7 @@ the parent and creating it empty on a host that must stay untouched.
       ".config/omarchy" -}}
 {{- $owned := dict
       "omarchy" (list
+        "Work"
         ".bashrc"
         ".config/dotfiles"
         ".config/git"

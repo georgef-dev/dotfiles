@@ -9,8 +9,21 @@ Stow for now. Their existing bootstrap and `hms` commands are unchanged.
 
 The repository's `.chezmoiroot` selects `chezmoi/` as the deployable source.
 Documentation, legacy Stow directories, and Nix modules are not copied into HOME.
-The active checkout on this Dell is `~/Work/dotfiles`, branch
-`plan/chezmoi-migration`. `chezmoi source-path` shows its source directory.
+`chezmoi source-path` shows the source directory in use.
+
+Every checkout belongs at `~/src/github.com/<owner>/<repo>`, and `~/Work` is a
+session root that holds no code. `Work/AGENTS.md` states that split for any
+agent session. The Mac follows it: its source is
+`~/src/github.com/georgef-dev/dotfiles`.
+
+**The Dell does not follow it yet.** Its checkout is still `~/Work/dotfiles`,
+which is the arrangement `Work/AGENTS.md` tells agents not to use, so moving it
+to `~/src/github.com/georgef-dev/dotfiles` is outstanding work. The move is not
+only a `git clone`: `sourceDir` is recorded in that machine's
+`~/.config/chezmoi/chezmoi.toml`, so `chezmoi init --source` has to run again,
+and any project `.envrc` that references the flake by absolute path needs the
+new location. Templates render paths from `.chezmoi.workingTree`, so a plain
+`chezmoi apply` after the move rewrites the affected files.
 
 Machine settings live outside Git in `~/.config/chezmoi/chezmoi.toml`: profile,
 Git name/email, and an optional SSH signing public-key path. Initialization prompts
@@ -196,14 +209,20 @@ on the Dell and there are no global Nix profiles to activate. Existing devShells
 remain in the root flake:
 
 ```bash
-cd ~/Work/dotfiles
+cd ~/src/github.com/georgef-dev/dotfiles
 nix develop .#default
 ```
 
 For a project, use an absolute reference to your actual checkout in `.envrc`, for
-example `use flake /home/georgeferreira/Work/dotfiles#node`, then run `direnv allow`
-in that project. The Bash hook loads direnv after Omarchy initializes its shell.
-The existing `~/dotfiles` references on legacy hosts remain valid there.
+example `use flake /home/georgeferreira/src/github.com/georgef-dev/dotfiles#node`,
+then run `direnv allow` in that project. The Bash hook loads direnv after Omarchy
+initializes its shell. The existing `~/dotfiles` references on legacy hosts
+remain valid there.
+
+These examples use the canonical `~/src` location, which the Dell already has: a
+checkout was left there when its chezmoi source was put under `~/Work`. Until
+that source moves, the Dell has two checkouts, and only the `~/Work` one is the
+source chezmoi applies from.
 
 ## Checks and recovery
 
