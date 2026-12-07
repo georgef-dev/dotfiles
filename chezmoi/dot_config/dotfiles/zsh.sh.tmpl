@@ -54,6 +54,18 @@ alias grep='grep --color=auto'
 # so they were inert: their history counts are ordinary command use, not
 # evidence the alias did anything.
 
+# Mac-specific shortcuts, carried over from the darwin Nix module. That file
+# also defined shell aliases, which the first pass of this migration missed
+# because it only read the zsh module and oh-my-zsh.
+#
+# Upgrading is Homebrew's job, not chezmoi's: an apply installs what is missing,
+# so this is how packages actually move forward. `brew cu` comes from the
+# buo/cask-upgrade tap and needs a one-time
+# `brew trust --command buo/cask-upgrade/brew-cu`, because package trust does
+# not cover tap commands.
+alias brew-update='brew update && brew outdated && brew upgrade && brew cu --all --cleanup --yes && brew cleanup && brew doctor'
+alias idrive='cd "$HOME/Library/Mobile Documents/com~apple~CloudDocs"'
+
 # fzf pickers. `fzc` is in shared.sh; this one opens the selection in the editor.
 alias inv='nvim $(fzf -m --preview="bat --color=always {}")'
 alias matrix='LC_ALL=C tr -c "[:digit:]" " " < /dev/urandom | dd cbs=$COLUMNS conv=unblock | GREP_COLOR="1;32" grep --color "[^ ]"'
