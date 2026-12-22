@@ -1,12 +1,12 @@
 # Using Nix Home Manager
 
-Packages and most config live in a flake, pinned by `flake.lock`, so the mac
-and `vm-dev-01` run identical versions.
+Packages and most config live in a flake, pinned by `flake.lock`, so `vm-dev-01`
+and `infra-nuc` run identical versions.
 
 | | |
 | --- | --- |
 | Repo | `~/dotfiles` |
-| Hosts | `gf@mac`, `gf@vm-dev-01`, `gf@infra-nuc` |
+| Hosts | `gf@vm-dev-01`, `gf@infra-nuc` |
 | Apply changes | `hms` |
 | Health check | `./helpers/doctor` |
 
@@ -19,7 +19,6 @@ and each host in `flake.nix` lists the ones it wants:
 
 | Host | User | Bundles |
 | --- | --- | --- |
-| `mac` | georgeferreira | dev ai infra containers media terminal |
 | `vm-dev-01` | georgeferreira | dev ai infra containers media terminal |
 | `infra-nuc` | devops | ai terminal |
 
@@ -107,7 +106,6 @@ Then put it in the right file:
 | --- | --- |
 | `nix/home/core.nix` | portable, safe on any host including a work machine |
 | `nix/home/extras/{dev,ai,infra,containers,media,terminal}.nix` | opt-in bundles |
-| `nix/home/darwin.nix` | macOS only |
 | `nix/home/linux.nix` | the dev VM |
 | `nix/home/server.nix` | service hosts |
 | `nix/home/linux-base.nix` | every non-NixOS linux host |
@@ -237,9 +235,6 @@ It does **not** restore a pristine machine: apt prerequisites stay, so the
 next bootstrap skips step 1 and leaves it untested. For a real end-to-end
 test, roll back to a VM snapshot instead.
 
-On macOS, undo an activation with `home-manager generations` rather than
-teardown; Homebrew is untouched, so restoring `~/.zshrc.bak` puts you back.
-
 ## Helpers
 
 | | |
@@ -275,11 +270,6 @@ just showing commits as unverified.
 plaintext at `~/.config/gh/hosts.yml`. It no longer participates in git auth.
 
 **Commit signing** is SSH-based and per-machine; see the README.
-
-**Docker registry logins** use the macOS keychain via
-`docker-credential-helpers` in `darwin.nix` plus `"credsStore": "osxkeychain"`
-in `~/.docker/config.json`. Without a helper, `docker login` writes the secret
-base64-encoded, in the clear, into that file.
 
 `~/.docker/config.json` is deliberately **not** managed by Home Manager: docker
 writes `auths` to it, and a read-only store symlink would break `docker login`
@@ -319,7 +309,6 @@ system systemd unit.
 
 | | Update with |
 | --- | --- |
-| Homebrew casks (macOS GUI apps) | `brew update && brew upgrade --cask` |
 | nvim plugins | `:Lazy update`, then commit `lazy-lock.json` |
 | herdr plugins | `herdr plugin ...` |
 | tailscale, docker daemon | apt / their own updaters |
@@ -330,8 +319,7 @@ nothing to talk to. `docker` and `tailscale` come from the system. keybase is
 the exception: it runs as a *user* service, which Home Manager can manage.
 
 Still on GNU Stow, linked by `bootstrap`: `nvim` (pins its own plugins via
-`lazy-lock.json`), `herdr` (plugins reference absolute `~/dotfiles` paths),
-`ghostty` and `joplin` (macOS GUI config).
+`lazy-lock.json`) and `herdr` (plugins reference absolute `~/dotfiles` paths).
 
 ---
 

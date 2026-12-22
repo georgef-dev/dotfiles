@@ -11,12 +11,16 @@ the parent and creating it empty on a host that must stay untouched.
       "Work"
       ".bashrc"
       ".zshrc"
+      ".p10k.zsh"
       ".config/dotfiles"
       ".config/git"
       ".config/herdr"
       ".config/mise"
       ".config/nix"
-      ".config/omarchy" -}}
+      ".config/nvim"
+      ".config/ghostty"
+      ".config/omarchy"
+      ".local/bin" -}}
 {{- $owned := dict
       "omarchy" (list
         "Work"
@@ -30,9 +34,14 @@ the parent and creating it empty on a host that must stay untouched.
       "personal-mac" (list
         "Work"
         ".zshrc"
+        ".p10k.zsh"
         ".config/dotfiles"
         ".config/git"
-        ".config/herdr")
+        ".config/herdr"
+        ".config/nix"
+        ".config/nvim"
+        ".config/ghostty"
+        ".local/bin")
       "dev-vm"   (list)
       "work-mac" (list) -}}
 {{- $mine := index $owned .profile -}}
@@ -42,4 +51,5 @@ the parent and creating it empty on a host that must stay untouched.
 {{ if ne .profile "omarchy" }}.config/dotfiles/bash.sh
 {{ end }}
 {{- if ne .profile "personal-mac" }}.config/dotfiles/zsh.sh
+.config/dotfiles/zsh-cleanup.sh
 {{ end }}

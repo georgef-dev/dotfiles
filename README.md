@@ -14,7 +14,8 @@ The Dell now uses an initial chezmoi setup with native Arch packages. See
 [migration status](docs/chezmoi-migration-status.md) for remaining work.
 
 The setup and Nix/Home Manager instructions below still apply to the existing
-Mac, VM, and infra-nuc. Do not run that Debian-oriented bootstrap on Omarchy.
+VM and infra-nuc. The Mac moved to chezmoi and no longer has a Home Manager
+configuration. Do not run that Debian-oriented bootstrap on Omarchy.
 
 # Setup
 
@@ -31,8 +32,7 @@ another user's home directory. Run bare for the host list.
 
 On a bare Linux box that is everything: apt prerequisites, Nix, Tailscale,
 Home Manager, the login shell, an SSH key, and the stow packages this host
-wants. On macOS, run it from a **second terminal** so you keep a working
-shell if the new one fails.
+wants.
 
 Per machine, once:
 
@@ -58,11 +58,10 @@ home-manager generations # roll back
 ./helpers/sync          # reconcile after changing a host's bundles
 ```
 
-Three hosts, each taking `core.nix` plus the bundles it is for:
+Two hosts, each taking `core.nix` plus the bundles it is for:
 
 | Host | Bundles |
 | --- | --- |
-| `mac` | dev ai infra containers media terminal |
 | `vm-dev-01` | dev ai infra containers media terminal |
 | `infra-nuc` | ai terminal |
 
@@ -71,7 +70,7 @@ Layout:
 - `nix/home/core.nix` — portable baseline, on every host
 - `nix/home/extras/` — the bundles (`dev`, `ai`, `infra`, `containers`,
   `media`, `terminal`)
-- `nix/home/{darwin,linux,server,linux-base}.nix` — platform modules
+- `nix/home/{linux,server,linux-base}.nix` — platform modules
 - `nix/home/programs/` — zsh, git, direnv, herdr, minidev
 - `nix/pkgs/` — packages not in nixpkgs, pinned to a commit
 - `nix/devshells/` — per-project toolchains
@@ -90,7 +89,7 @@ Available shells: `default` (python3/node/go), `node`, `python`, `ruby`,
 
 # Homebrew
 
-macOS only, and only for GUI casks and `mas`. Every CLI tool comes from Nix.
+On the VM and infra-nuc, Homebrew is not used. The Mac gets all packages from Homebrew through chezmoi.
 
 # Stow
 
@@ -101,7 +100,6 @@ A few configs Home Manager does not own are still linked with
 | --- | --- |
 | `nvim` | pins its own plugins via `lazy-lock.json` |
 | `herdr` | its plugins reference absolute `~/dotfiles` paths |
-| `ghostty`, `joplin` | macOS GUI apps |
 
 `helpers/bootstrap` links the ones this host's bundles want, and
 `helpers/sync` relinks or unlinks them when those bundles change. You should

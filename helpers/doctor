@@ -53,9 +53,8 @@ if [ -f "$HOME/.zshrc" ]; then
   head -1 "$HOME/.zshrc" | grep -q 'p10k-instant-prompt' \
     && ok "p10k instant prompt is first line" \
     || no "p10k instant prompt not first" "it warns and self-disables unless it leads the file"
-  # Linux only. On the mac /opt/homebrew in .zshrc is correct — it is the
-  # brew shellenv block from darwin.nix. This check exists to catch those
-  # hardcoded paths bleeding onto a host that has no Homebrew.
+  # Linux only. This check catches macOS paths bleeding onto a host that
+  # has no Homebrew.
   if [ "$IS_LINUX" = 1 ]; then
     ! grep -q '/opt/homebrew' "$HOME/.zshrc" \
       && ok "no macOS paths leaked into .zshrc" \

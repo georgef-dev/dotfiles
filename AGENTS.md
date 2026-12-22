@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Personal dotfiles: one CLI environment across macOS and Linux, driven by a Nix flake + Home Manager, with GNU Stow for the few configs Home Manager does not own. The README and `docs/using-nix-home-manager.md` are the full user docs; read the latter before non-trivial Nix changes.
+Personal dotfiles: one CLI environment across macOS and Linux, driven by chezmoi on the Mac and Omarchy, and by a Nix flake + Home Manager on the VM and infra-nuc, with GNU Stow for the few configs Home Manager does not own. The README and `docs/using-nix-home-manager.md` are the full user docs; read the latter before non-trivial Nix changes.
 
 ## Chezmoi migration (Omarchy first)
 
@@ -10,7 +10,7 @@ The user has chosen native global packages and chezmoi-managed configuration,
 retaining Nix for project dependencies. Read `docs/using-chezmoi.md` and
 `docs/chezmoi-migration-status.md` before working on the migration.
 `.chezmoiroot` selects `chezmoi/`. The `omarchy` profile is ready to apply in
-full; `personal-mac` installs packages but its config targets stay guarded.
+full; `personal-mac` is fully migrated: Home Manager is uninstalled and Nix remains for project devshells only.
 Machine identity belongs in local chezmoi data, not shared templates.
 Use `python3 tests/check-chezmoi.py` and `chezmoi diff` for this slice; preserve
 Omarchy's maintained startup/defaults. The Nix/Home Manager conventions below
@@ -21,7 +21,7 @@ Do not activate the existing Debian bootstrap or `hms` on this Dell.
 
 ```bash
 nix flake check                 # validate a change (do this before hms)
-hms                             # rebuild + activate this host (zsh function in nix/home/programs/zsh/default.nix)
+hms                             # rebuild + activate a Home Manager host: VM or infra-nuc (zsh function in nix/home/programs/zsh/default.nix)
 hms --show-trace                # extra flags pass through to home-manager switch
 ./helpers/doctor                # read-only health check; exit code = failure count
 ./helpers/sync                  # report drift after changing a host's bundles; --apply to fix
@@ -37,16 +37,16 @@ The flake reads the working tree, but **new files must be `git add`ed** or Nix c
 
 ## Architecture
 
-**Hosts × bundles.** `flake.nix` defines `hosts` (mac, vm-dev-01, infra-nuc), each = `nix/home/core.nix` (always) + a platform module (`darwin.nix` / `linux.nix` / `server.nix`, Linux ones importing `linux-base.nix`) + a list of bundles from `nix/home/extras/` (`dev ai infra containers media terminal`). Outputs are `homeConfigurations."gf@<host>"`. Bundles may import modules from `nix/home/programs/`. Name bundles by purpose, not tool.
+**Hosts × bundles.** `flake.nix` defines `hosts` (vm-dev-01, infra-nuc), each = `nix/home/core.nix` (always) + a platform module (`linux.nix` / `server.nix`, both importing `linux-base.nix`) + a list of bundles from `nix/home/extras/` (`dev ai infra containers media terminal`). Outputs are `homeConfigurations."gf@<host>"`. Bundles may import modules from `nix/home/programs/`. Name bundles by purpose, not tool.
 
 **The host table is duplicated in three places that must stay in sync:**
 1. `hosts` in `flake.nix`
 2. `HOST_TABLE` in `helpers/lib/host.sh` (used by bootstrap, doctor, sync)
 3. the `case` in the `hms()` function in `nix/home/programs/zsh/default.nix`
 
-Adding a host or changing a host's bundles means editing all relevant ones. The mac matches on `uname` (Darwin) rather than hostname because macOS rewrites its hostname.
+Adding a host or changing a host's bundles means editing all relevant ones.
 
-**Stow packages** (`nvim`, `herdr`, `ghostty`, `joplin`) are top-level dirs mirroring `$HOME`. Which ones a host gets is derived from its bundles in `host_stow_packages` in `helpers/lib/host.sh` — teach that function about any new bundle→stow mapping so bootstrap and sync agree. Don't tell the user to `stow` by hand; bootstrap/sync do it.
+**Stow packages** (`nvim`, `herdr`) are top-level dirs mirroring `$HOME`. Which ones a host gets is derived from its bundles in `host_stow_packages` in `helpers/lib/host.sh` — teach that function about any new bundle→stow mapping so bootstrap and sync agree. Don't tell the user to `stow` by hand; bootstrap/sync do it.
 
 **herdr** is stowed with `--no-folding` so `~/.config/herdr` is a real dir and herdr's runtime state (logs, `session.json`, `plugins.json`, sockets) never lands in the repo. Only `herdr/.config/` is stowed; `plugins/`, `spreader/`, `lazygit/` are referenced by absolute `~/dotfiles/herdr/...` paths and excluded via `.stow-local-ignore`. Plugin registration is done by the activation script in `nix/home/programs/herdr.nix` — never `herdr plugin install`. See `herdr/README.md`.
 

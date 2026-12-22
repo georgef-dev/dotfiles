@@ -86,6 +86,12 @@ outside chezmoi ownership.
 
 ### Personal Mac handoff
 
+**Status: COMPLETE.** Home Manager is uninstalled on the Mac. The `mac` host
+(`hosts.mac`, `gf@mac`, its `HOST_TABLE` row, the Darwin branch of `hms()`, and
+`nix/home/darwin.nix`) is removed from the repository. Nix stays on the Mac for
+project devshells only (`devShells.aarch64-darwin`). The text below records the
+earlier stages and is kept as history.
+
 Continue on `plan/chezmoi-migration`, draft PR #13. Read the goal, plan, usage
 instructions, and [package decisions](package-cleanup.md) before implementation.
 The personal-Mac profile's package install is no longer guarded; its config
@@ -110,6 +116,66 @@ Preserve Colima as the Mac Docker backend, project-scoped runtimes, local
 identity/signing, and Nix project dependencies. Transfer configuration ownership
 in small verified steps before retiring Home Manager/Stow on that host. Mac
 config transfer, VM, and work-machine validation are still pending.
+
+#### Stage A: Zsh behavior ported from Home Manager
+
+The remaining Zsh behavior from `nix/home/programs/zsh/default.nix` and
+`cleanup.zsh` is now in chezmoi, so retiring Home Manager on the Mac will not
+lose it. The `cleanup()` branch-cleanup function moved to the new non-template
+fragment `chezmoi/dot_config/dotfiles/zsh-cleanup.sh`, sourced from
+`zsh.sh.tmpl`. The `gitdeletenontrackingbranches`, `cleanlocalbranches`, and
+`set-secrets` aliases, plus the `schema_status` and `ghcr-login` functions,
+moved into `zsh.sh.tmpl` itself, kept zsh-only like the other Git aliases so
+Omarchy's bash fragment is untouched. `ghcr-login` stays a function, not an
+alias, for the same reason the old Home Manager module gives: a double-quoted
+alias would expand `$GITHUB_TOKEN` at definition time, when it is empty.
+`.chezmoiignore` ignores the new fragment for every profile except
+`personal-mac`, the same way it already ignores `zsh.sh`.
+
+Two items from the old module are deliberately not ported:
+
+- `mkd()`, the Markdown reader. It needs `glow`, and `glow` is excluded from
+  the native package inventory (see [Package cleanup](#package-cleanup)
+  above). Dropping `glow` means dropping `mkd()` too.
+- The `GPG_TTY` export. GnuPG is being retired as a personal tool, so nothing
+  needs `GPG_TTY` set.
+
+`nix/home/programs/zsh/default.nix` and `cleanup.zsh` are untouched. The
+`vm-dev-01` and `infra-nuc` hosts still read them, and will until they migrate.
+
+#### Stage B: last Home-Manager-owned and Stow-owned targets moved into source
+
+`chezmoi/.chezmoiignore` now lists `.p10k.zsh`, `.config/nvim`, and
+`.config/ghostty` as managed, and `personal-mac` now owns all of those plus
+`.config/nix` (already managed, only missing from this profile's owned list).
+
+- `nix/home/programs/zsh/p10k.zsh` was COPIED, not moved, to
+  `chezmoi/dot_p10k.zsh`, byte-identical. The Nix file stays, because
+  `vm-dev-01` and `infra-nuc` are not migrated and still read it through
+  `nix/home/programs/zsh/default.nix`. `chezmoi/dot_zshrc.tmpl` now sources
+  `~/.p10k.zsh` directly instead of probing the Nix store path first; the
+  comment above it says so.
+- `nvim/.config/nvim/` (28 files) was COPIED, not moved, to
+  `chezmoi/dot_config/nvim/`. The `nvim` Stow package stays, because
+  `vm-dev-01` shares it through the `dev` bundle. `lazy-lock.json` copied
+  byte-identical. No runtime state, cache, or lock file inside that directory
+  needed exclusion; nvim's own caches live outside `~/.config/nvim`. After this
+  stage, a `:Lazy update` on the Mac writes to the deployed file, not the
+  chezmoi source; copy the updated `lazy-lock.json` back into
+  `chezmoi/dot_config/nvim/` by hand, the same way other chezmoi-managed files
+  already work.
+- `ghostty/.config/ghostty/` (2 files) was COPIED, not moved, to
+  `chezmoi/dot_config/ghostty/`. `ghostty/.config/ghostty/config` already
+  pointed `config-file` at the chezmoi-rendered `~/.config/dotfiles/ghostty-theme`,
+  so no theme rework was needed. The bundled `themes/Dracula Dusk` file has no
+  matching `theme = ` line in `config`, so Ghostty has no instruction to load
+  it; it is dead weight carried over unchanged for this stage, not newly
+  assessed as needed.
+- `joplin` was DROPPED, not migrated. `~/.config/joplin` does not exist on
+  this Mac, so there was nothing to transfer. `joplin` was removed from
+  `ALL_STOW_PACKAGES` and from the `mac` row of `host_stow_packages` in
+  `helpers/lib/host.sh`, and the `joplin/` directory was deleted from the
+  repository.
 
 #### Homebrew tap trust
 
@@ -211,17 +277,15 @@ Two machine problems surfaced and are not fixed by this change:
 
 | Machine | Status |
 | --- | --- |
-| Personal MacBook | Package inventory implemented and tested (render/shellcheck/stubbed-run only); not yet applied for real. Config ownership (shell/Git/Herdr/theme) still on Home Manager/Stow. |
+| Personal MacBook | Migration COMPLETE. Chezmoi owns packages and configuration. Home Manager is uninstalled and the `mac` host is removed from the repository. |
 | Development VM | Not migrated; existing HM/Stow setup retained. apt mappings are provisional. |
 | Shopify work MacBook | Not migrated; selective future adoption only. |
 | infra-nuc | Existing setup retained; migration scope still unresolved. |
 
 The VM and work-Mac profiles still fail before package installation and ignore
 the new managed files — rendered/guard checks only, not real platform validation.
-The personal-Mac profile now installs packages but still ignores the new managed
-configuration files, for the same reason.
-No Home Manager modules or Stow packages were removed, and no other host was
-activated or changed.
+The `mac` host and `nix/home/darwin.nix` were removed in Stage C. The VM and
+infra-nuc keep their Home Manager modules and Stow packages.
 
 ## Herdr migration details
 
