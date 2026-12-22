@@ -133,13 +133,25 @@ the `brew-update` alias, not something this change introduces.
 may also upgrade a dependency or a dependent. Measured on this Mac with
 `brew install --dry-run` against the rendered formula list: 3 formulae would be
 newly installed and 13 upgraded, including `rtk` 0.45.0 to 1.3.0 and
-`solargraph`, which the decision log drops. Casks are unaffected.
+`solargraph`, which the decision log drops.
 
-The user accepted this rather than filtering the list, on the grounds that
-Homebrew owns versions on this host. `HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1`
-narrows an apply to the named packages. An earlier revision of this document
-claimed the installer never upgrades anything; that was wrong, and was inferred
-from a single already-current package rather than measured.
+An earlier revision of this document claimed Casks are unaffected. That was
+wrong: `brew install --cask` on an outdated cask also upgrades it, and a cask
+whose only artifact is a manual installer app cannot be upgraded this way at
+all. Homebrew instead refuses the call outright, printing "Error: Not
+upgrading 1 `installer manual` cask.", which exits 1 and, under this script's
+`set -eu`, aborted the whole apply before any file was written.
+`logi-options+` and `logitune` are the only two such casks in the inventory;
+each is flagged `brew_installer_manual: true` in
+`chezmoi/.chezmoidata/packages.yaml` and installs on its own, guarded by a
+`brew list --cask` presence check, instead of joining the batched cask call.
+
+The user accepted the remaining upgrade behaviour rather than filtering the
+list, on the grounds that Homebrew owns versions on this host.
+`HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1` narrows an apply to the named
+packages. An earlier revision of this document also claimed the installer
+never upgrades anything; that was wrong too, and was inferred from a single
+already-current package rather than measured.
 
 Removal remains forbidden and is now asserted: `tests/check-chezmoi.py` fails if
 the rendered script contains `uninstall`, `remove`, `untap`, `autoremove`, or
