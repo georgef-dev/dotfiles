@@ -59,11 +59,13 @@ gitSigningKey = ""
         # parent DIRECTORY: a managed parent is created empty on a host whose
         # configuration must stay untouched. Move an entry here only when that
         # host's ownership has actually been transferred.
-        every_target = {'Work', '.bashrc', '.zshrc', '.config/dotfiles', '.config/git',
-                        '.config/herdr', '.config/mise', '.config/nix', '.config/omarchy'}
+        every_target = {'Work', '.bashrc', '.zshrc', '.p10k.zsh', '.config/dotfiles', '.config/git',
+                        '.config/herdr', '.config/mise', '.config/nix', '.config/nvim',
+                        '.config/ghostty', '.config/omarchy'}
         owned = {
-            'omarchy': every_target - {'.zshrc'},
-            'personal-mac': {'Work', '.zshrc', '.config/dotfiles', '.config/git', '.config/herdr'},
+            'omarchy': every_target - {'.zshrc', '.p10k.zsh', '.config/nvim', '.config/ghostty'},
+            'personal-mac': {'Work', '.zshrc', '.p10k.zsh', '.config/dotfiles', '.config/git',
+                              '.config/herdr', '.config/nix', '.config/nvim', '.config/ghostty'},
             'dev-vm': set(),
             'work-mac': set(),
         }[profile]
@@ -102,7 +104,8 @@ gitSigningKey = ""
             # Syntax highlighting wraps the widgets the other plugins install,
             # so it has to be sourced after them.
             assert code.index('zsh-syntax-highlighting') > code.index('zsh-autosuggestions')
-            for fragment in ('.config/dotfiles/zsh.sh', '.config/dotfiles/shared.sh'):
+            for fragment in ('.config/dotfiles/zsh.sh', '.config/dotfiles/zsh-cleanup.sh',
+                              '.config/dotfiles/shared.sh'):
                 text = run(*args, 'cat', str(home / fragment)).stdout
                 target = root / Path(fragment).name
                 target.write_text(text)

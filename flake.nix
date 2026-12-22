@@ -30,12 +30,6 @@
       # homeDirectory is derived from username so the two cannot drift apart;
       # out of sync, home-manager writes into a directory that does not exist.
       hosts = {
-        mac = {
-          system = "aarch64-darwin";
-          username = "georgeferreira";
-          platform = ./nix/home/darwin.nix;
-          bundles = workstation;
-        };
         vm-dev-01 = {
           system = "x86_64-linux";
           username = "georgeferreira";
@@ -81,7 +75,6 @@
 
     in {
       homeConfigurations = {
-        "gf@mac" = mkHome hosts.mac;
         "gf@vm-dev-01" = mkHome hosts.vm-dev-01;
         "gf@infra-nuc" = mkHome hosts.infra-nuc;
       };

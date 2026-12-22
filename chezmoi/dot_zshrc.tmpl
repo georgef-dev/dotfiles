@@ -30,6 +30,8 @@ if [[ -z "$IN_NIX_SHELL" && -x /opt/homebrew/bin/brew ]]; then
   path=("$HOME/.nix-profile/bin" /nix/var/nix/profiles/default/bin $path)
 fi
 
+export PATH="{{ .chezmoi.homeDir }}/.local/bin:$PATH"
+
 typeset -U path cdpath fpath manpath
 
 HISTFILE="$HOME/.zsh_history"
@@ -62,13 +64,10 @@ if command -v fzf >/dev/null 2>&1; then
 fi
 
 # The prompt configuration is your own `p10k configure` output, not a preset.
-# It still lives with the Nix module that used to install it; move it when that
-# module is retired. ~/.p10k.zsh is the Home Manager copy, used as a fallback.
-for _candidate in \
-  {{ joinPath .chezmoi.workingTree "nix/home/programs/zsh/p10k.zsh" | shellQuote }} \
-  "$HOME/.p10k.zsh"; do
-  [[ -r "$_candidate" ]] && source "$_candidate" && break
-done
+# Chezmoi owns it here. The VM and NUC hosts are not migrated, so the Nix
+# module still installs its own copy for them; regenerate with `p10k
+# configure` and copy the result into both this source and that module.
+source {{ joinPath .chezmoi.homeDir ".p10k.zsh" | shellQuote }}
 
 # The theme itself. Homebrew's copy first, then the Home Manager plugin path,
 # which nests the theme under share/zsh-powerlevel10k rather than the root.
