@@ -3,11 +3,7 @@
 #
 # Must stay in step with `hosts` in flake.nix. Each row is:
 #   <host>|<expected hostname>|<expected user>|<bundles>
-#
-# The mac's hostname is not stable -- macOS rewrites it on some networks --
-# so it matches on uname instead, written here as "*".
-HOST_TABLE='mac|*|georgeferreira|dev ai infra containers media terminal
-vm-dev-01|vm-dev-01|georgeferreira|dev ai infra containers media terminal
+HOST_TABLE='vm-dev-01|vm-dev-01|georgeferreira|dev ai infra containers media terminal
 infra-nuc|infra-vm-coreapp-nuc|devops|ai terminal'
 
 host_row()     { printf '%s\n' "$HOST_TABLE" | awk -F'|' -v h="$1" '$1==h'; }
@@ -24,13 +20,12 @@ host_stow_packages() {
   local h="$1" pkgs=""
   host_has_bundle "$h" dev      && pkgs="$pkgs nvim"
   host_has_bundle "$h" terminal && pkgs="$pkgs herdr"
-  [ "$h" = "mac" ] && pkgs="$pkgs ghostty joplin"
   printf '%s' "${pkgs# }"
 }
 
 # Every stow package this repo can link, wanted or not.
 # shellcheck disable=SC2034  # consumed by helpers/sync
-ALL_STOW_PACKAGES="nvim herdr ghostty joplin"
+ALL_STOW_PACKAGES="nvim herdr"
 
 # herdr must not be folded: folded, ~/.config/herdr is a single symlink into
 # this repo and everything herdr writes -- logs, session.json, plugins.json,
@@ -53,11 +48,7 @@ detect_host() {
     want_host="$(host_hostname "$name")"
     want_user="$(host_user "$name")"
     [ "$want_user" = "$me_user" ] || continue
-    if [ "$want_host" = "*" ]; then
-      [ "$(uname -s)" = "Darwin" ] && { printf '%s\n' "$name"; return 0; }
-    elif [ "$want_host" = "$me_host" ]; then
-      printf '%s\n' "$name"; return 0
-    fi
+    [ "$want_host" = "$me_host" ] && { printf '%s\n' "$name"; return 0; }
   done
   return 1
 }

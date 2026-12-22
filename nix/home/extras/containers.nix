@@ -1,5 +1,5 @@
 # Container CLIs. The daemon/VM that backs them is platform-specific and
-# lives in darwin.nix (colima) or linux.nix (native docker).
+# lives in linux.nix (native docker).
 { pkgs, ... }:
 
 {

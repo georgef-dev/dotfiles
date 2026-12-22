@@ -32,8 +32,9 @@ identity is configured. Never track private keys or credentials.
 
 `omarchy` manages Bash/shared preferences, Git, Herdr, Nix/mise overrides, and
 `Work/AGENTS.md`. `personal-mac` manages Zsh/shared preferences, Git, Herdr,
-`Work/AGENTS.md`, and native packages. Its Ghostty config includes the shared
-palette. Omarchy's terminal/editor theme remains OS-owned by default.
+`Work/AGENTS.md`, and native packages. It also manages the prompt config
+(`~/.p10k.zsh`), Neovim, Ghostty (which includes the shared palette), the Nix
+user config, and `~/.local/bin`. Omarchy's terminal/editor theme remains OS-owned by default.
 `dev-vm` and `work-mac` still ignore managed configuration and reject installation.
 The ownership table in `.chezmoiignore` is authoritative.
 
@@ -62,7 +63,7 @@ mapping on Omarchy. Homebrew mappings are used on the personal Mac; apt mappings
 remain provisional until the VM migration. Entries marked
 `source: aur` use `omarchy pkg aur add`; unmarked entries use repository packages.
 AUR recipe changes should be reviewed during normal package upgrades.
-`nix` is project infrastructure; its Mac installation path remains a later choice.
+`nix` is project infrastructure. On the Mac it stays only for project devShells.
 
 When the rendered package list changes, the before-install script calls
 `omarchy pkg add` to install missing packages. It does not remove software or
@@ -103,25 +104,27 @@ Beware `brew uninstall` when doing manual cleanup: it also runs autoremove, so
 removing one formula can sweep unrelated orphaned dependencies in the same
 command. Check its output rather than assuming it removed only what you named.
 
-## The Mac during the transition
+## The Mac
 
 The Mac's source is its own checkout, `~/src/github.com/georgef-dev/dotfiles`,
 so `~/dotfiles` and the paths the helpers and Herdr plugins expect keep working.
 Its machine settings are in `~/.config/chezmoi/chezmoi.toml`, profile
 `personal-mac`.
 
-Ownership moves one target at a time. `chezmoi/.chezmoiignore` holds the table:
-a profile ignores every target it does not own, so a host that has not migrated
-keeps its existing configuration. Chezmoi owns the Mac's shell, shared preferences,
-Git, and Herdr. Ghostty reads the shared palette through its config include.
+Chezmoi owns every configuration target on the Mac: the shell, the p10k prompt
+config, shared preferences, Git, Herdr, Neovim, Ghostty, the Nix user config and
+`~/.local/bin`. `chezmoi/.chezmoiignore` holds the ownership table; a profile
+ignores every target it does not own, so a host that has not migrated keeps its
+existing configuration.
 
-**Legacy Home Manager commands can take a target back.** It still declares the files chezmoi now
-writes, and `hms` runs with `-b bak-<timestamp>`, so it backs up chezmoi's file
-and installs its own store symlink over it without complaining. That is the
-legacy behavior, not the normal migrated workflow. An unrelated `hms` run can
-silently revert migrated configuration. After any `hms`,
-run `chezmoi verify` and re-apply what it reports. Retiring the corresponding
-Nix module is what makes this stop, and that is a later, separate step.
+Home Manager is uninstalled on the Mac and the `mac` host is gone from the flake.
+There is no `hms` there, and the Stow packages are not linked. Nix stays for
+project devShells, so `devShells` in `flake.nix` keeps `aarch64-darwin`.
+`~/.local/bin/keybase` is a chezmoi-managed symlink into the Keybase app.
+
+The prompt and Neovim configs are copies. `vm-dev-01` and `infra-nuc` still
+install the originals from `nix/home/programs/zsh/p10k.zsh` and the `nvim` Stow
+package, so change both when you edit either.
 
 Apply one target at a time to avoid running the package installer as a side
 effect, because a bare `chezmoi apply` also runs it:
@@ -174,8 +177,8 @@ cannot stow .../herdr/.config/herdr/config.toml over existing target
 ```
 
 That is a safe failure -- nothing is overwritten -- but `helpers/sync --apply`
-and `helpers/bootstrap` will stop on it. Drop `herdr` from the Mac's Stow
-packages when retiring Stow on this host.
+and `helpers/bootstrap` will stop on it. The Mac does not use Stow, so this
+affects only hosts that still stow `herdr`.
 
 ## Adopting this branch on another Omarchy installation
 
@@ -250,7 +253,7 @@ no package removal is required to restore the previous shell and Git behavior.
 
 Chezmoi renders `herdr/.config/herdr/config.toml` into the real
 `~/.config/herdr/config.toml`, substituting checkout-relative popup paths. The
-legacy Stow source stays in place for the Mac and VM. Only the config file is
+legacy Stow source stays in place for the VM. Only the config file is
 managed: logs, sockets, sessions, and `plugins.json` remain Herdr-owned and outside
 Git. A before-apply check refuses a symlinked Herdr directory.
 
@@ -327,8 +330,10 @@ Portable Mac aliases are shared with the Dell, including `la`, `ll`, `l`, `md`,
 `oops`. The `dps` function respects Omarchy's Docker authorization requirement.
 Listing shortcuts call `ls`, so they retain Omarchy's `eza` integration when
 available. Shell-specific prompt and startup hooks stay in their own fragments.
-`oops` still means `git reset --soft HEAD~1`, so use it deliberately. Secret
-loaders, branch-deletion helpers, and the old `glow` reader are not migrated.
+`oops` still means `git reset --soft HEAD~1`, so use it deliberately. The Mac's
+Zsh fragment alone adds the secret loader, branch-deletion helpers, `brew-update`,
+`idrive`, `ghcr-login`, `schema_status` and `cleanup`. The old `glow` reader is
+not migrated.
 
 The Dell follows whichever theme you select in Omarchy. By default,
 `preferences.manage_omarchy_theme` is `false`: chezmoi does not deploy the custom
@@ -348,7 +353,7 @@ manage_omarchy_theme = true
 In that mode chezmoi renders `~/.config/omarchy/themes/dracula/colors.toml` and
 calls `omarchy theme set` when the preference/palette changes. Generated app
 files under `~/.local/state/omarchy/current/theme` always remain Omarchy-owned.
-The personal Neovim configuration is still deferred.
+The Mac deploys the personal Neovim configuration; the Dell keeps Omarchy's.
 
 For the Mac, colors render into `~/.config/dotfiles/ghostty-theme`, included by
 its Ghostty config. Do not include that fragment on Omarchy: its terminal already

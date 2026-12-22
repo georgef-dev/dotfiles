@@ -59,11 +59,13 @@ gitSigningKey = ""
         # parent DIRECTORY: a managed parent is created empty on a host whose
         # configuration must stay untouched. Move an entry here only when that
         # host's ownership has actually been transferred.
-        every_target = {'Work', '.bashrc', '.zshrc', '.config/dotfiles', '.config/git',
-                        '.config/herdr', '.config/mise', '.config/nix', '.config/omarchy'}
+        every_target = {'Work', '.bashrc', '.zshrc', '.p10k.zsh', '.config/dotfiles', '.config/git',
+                        '.config/herdr', '.config/mise', '.config/nix', '.config/nvim',
+                        '.config/ghostty', '.config/omarchy'}
         owned = {
-            'omarchy': every_target - {'.zshrc'},
-            'personal-mac': {'Work', '.zshrc', '.config/dotfiles', '.config/git', '.config/herdr'},
+            'omarchy': every_target - {'.zshrc', '.p10k.zsh', '.config/nvim', '.config/ghostty'},
+            'personal-mac': {'Work', '.zshrc', '.p10k.zsh', '.config/dotfiles', '.config/git',
+                              '.config/herdr', '.config/nix', '.config/nvim', '.config/ghostty'},
             'dev-vm': set(),
             'work-mac': set(),
         }[profile]
@@ -102,7 +104,8 @@ gitSigningKey = ""
             # Syntax highlighting wraps the widgets the other plugins install,
             # so it has to be sourced after them.
             assert code.index('zsh-syntax-highlighting') > code.index('zsh-autosuggestions')
-            for fragment in ('.config/dotfiles/zsh.sh', '.config/dotfiles/shared.sh'):
+            for fragment in ('.config/dotfiles/zsh.sh', '.config/dotfiles/zsh-cleanup.sh',
+                              '.config/dotfiles/shared.sh'):
                 text = run(*args, 'cat', str(home / fragment)).stdout
                 target = root / Path(fragment).name
                 target.write_text(text)
@@ -139,9 +142,19 @@ gitSigningKey = ""
             assert taps == {'hashicorp/tap', 'jesseduffield/lazydocker', 'terraform-linters/tap',
                             'anomalyco/tap', 'buo/cask-upgrade'}
             installs = [c for c in brew_calls if c.startswith('install')]
-            assert len(installs) == 2, 'formulas and casks each install in one batched call'
+            manual_casks = {'logi-options+', 'logitune'}
+            # The stub `brew` always exits 0, so the presence probe below always
+            # reports "already installed" and the guarded install never runs.
+            # That is fine here: this harness only proves the manual-installer
+            # casks are kept out of the batched call and are each probed first.
+            assert len(installs) == 2, 'formulas and ordinary casks each install in one batched call'
             formulas = next(c for c in installs if not c.startswith('install --cask')).split()[1:]
             casks = next(c for c in installs if c.startswith('install --cask')).split()[2:]
+            # A manual-installer cask must never join the batched cask call.
+            assert not manual_casks & set(casks)
+            probed = {c.split()[2] for c in brew_calls if c.startswith('list --cask')}
+            assert manual_casks <= probed, \
+                'each manual-installer cask needs a `brew list --cask` presence probe'
             # Every tap-qualified entry needs its tap declared, or brew cannot find it.
             for name in formulas + casks:
                 if '/' in name:

@@ -64,8 +64,9 @@ explicit per-machine opt-in; generated Omarchy theme files stay Omarchy-owned.
 The Mac's Ghostty configuration reads the shared palette. See the
 [theme settings](docs/using-chezmoi.md#shared-preferences-and-themes).
 
-The Dell keeps Omarchy's Neovim configuration. The personal editor configuration
-under `nvim/` remains available, but is not deployed there.
+The Dell keeps Omarchy's Neovim configuration. The Mac deploys the personal
+editor configuration through chezmoi. `nvim/` stays as the Stow source for the
+VM, so edit both copies.
 
 ## Project dependencies
 

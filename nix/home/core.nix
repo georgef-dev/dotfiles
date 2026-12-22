@@ -31,7 +31,7 @@
     nmap
     keybase # identity + encrypted storage, not just the gpg key
     lolcat
-    stow # still needed while nvim/ghostty/joplin remain stow packages
+    stow # still needed while nvim/herdr remain stow packages
   ];
 
   home.sessionVariables = {

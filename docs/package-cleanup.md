@@ -277,7 +277,7 @@ Four taps remain, declared in `packages.yaml`'s `brew_taps`:
 | `hashicorp/tap` | `terraform` was delisted from homebrew-core for its BUSL relicense |
 | `jesseduffield/lazydocker` | `lazydocker` has never been in homebrew-core |
 | `terraform-linters/tap` | homebrew-core dropped `tflint`; upstream now ships it as a cask |
-| `buo/cask-upgrade` | `brew cu`, used by the Mac's `brew-update` alias in `nix/home/darwin.nix` |
+| `buo/cask-upgrade` | `brew cu`, used by the Mac's `brew-update` alias in `chezmoi/dot_config/dotfiles/zsh.sh.tmpl` |
 
 A fifth tap, `anomalyco/tap`, supplies OpenCode. The pinned `temurin@21` LTS JRE
 needs no tap: it lives in homebrew-cask itself, and the old
@@ -333,8 +333,8 @@ Duplicate Pages and WhatsApp entries look like App Store artifacts.
 ### Mac Docker backend and identity tools
 
 `colima`, `lima`, `docker-credential-helper`, and `pinentry-mac` join the
-inventory as Mac-only formulas, mirroring `darwin.nix`'s existing Home Manager
-packages. Colima remains the Mac Docker backend per the goal doc; `docker`,
+inventory as Mac-only formulas, mirroring the retired `darwin.nix` Home Manager
+module. Colima remains the Mac Docker backend per the goal doc; `docker`,
 `docker-compose`, `docker-buildx`, and `lazydocker` are already shared across
 all three personal machines.
 
