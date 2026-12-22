@@ -18,6 +18,16 @@ fi
 
 # Portable aliases live in preferences.yaml and are loaded through shared.sh.
 
+# Mac-specific shortcuts, carried over from the darwin Nix module.
+#
+# Upgrading is Homebrew's job, not chezmoi's: an apply installs what is missing,
+# so this is how packages actually move forward. `brew cu` comes from the
+# buo/cask-upgrade tap and needs a one-time
+# `brew trust --command buo/cask-upgrade/brew-cu`, because package trust does
+# not cover tap commands.
+alias brew-update='brew update && brew outdated && brew upgrade && brew cu --all --cleanup --yes && brew cleanup && brew doctor'
+alias idrive='cd "$HOME/Library/Mobile Documents/com~apple~CloudDocs"'
+
 # Keep the Herdr sidebar's directory, worktree and git metadata current as the
 # shell moves around. The Bash host does this from PROMPT_COMMAND instead.
 autoload -Uz add-zsh-hook
