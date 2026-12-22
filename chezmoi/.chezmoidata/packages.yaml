@@ -3,6 +3,12 @@
 #
 # `brew_cask: true` on an entry means its `brew` value is a cask name, installed
 # with `brew install --cask` instead of `brew install`.
+#
+# `brew_installer_manual: true` on a cask entry means Homebrew cannot upgrade
+# it: the cask's only artifact is a manual installer app, and Homebrew refuses
+# to run that installer again over an existing copy. Such an entry is installed
+# on its own, guarded by a presence check, instead of joining the batched cask
+# install.
 brew_taps:
   - hashicorp/tap # terraform: delisted from homebrew-core (BUSL), lives in this tap now
   - jesseduffield/lazydocker # lazydocker: never in homebrew-core
@@ -249,11 +255,13 @@ packages:
     arch: null
     brew: "logi-options+"
     brew_cask: true
+    brew_installer_manual: true
     apt: null
   - tool: logitune
     arch: null
     brew: logitune
     brew_cask: true
+    brew_installer_manual: true
     apt: null
   # Mac Docker backend (goal: Colima stays the Mac backend; native Docker Engine
   # owns the Dell and the VM). docker, docker-compose, docker-buildx, and

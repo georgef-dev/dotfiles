@@ -139,9 +139,19 @@ gitSigningKey = ""
             assert taps == {'hashicorp/tap', 'jesseduffield/lazydocker', 'terraform-linters/tap',
                             'anomalyco/tap', 'buo/cask-upgrade'}
             installs = [c for c in brew_calls if c.startswith('install')]
-            assert len(installs) == 2, 'formulas and casks each install in one batched call'
+            manual_casks = {'logi-options+', 'logitune'}
+            # The stub `brew` always exits 0, so the presence probe below always
+            # reports "already installed" and the guarded install never runs.
+            # That is fine here: this harness only proves the manual-installer
+            # casks are kept out of the batched call and are each probed first.
+            assert len(installs) == 2, 'formulas and ordinary casks each install in one batched call'
             formulas = next(c for c in installs if not c.startswith('install --cask')).split()[1:]
             casks = next(c for c in installs if c.startswith('install --cask')).split()[2:]
+            # A manual-installer cask must never join the batched cask call.
+            assert not manual_casks & set(casks)
+            probed = {c.split()[2] for c in brew_calls if c.startswith('list --cask')}
+            assert manual_casks <= probed, \
+                'each manual-installer cask needs a `brew list --cask` presence probe'
             # Every tap-qualified entry needs its tap declared, or brew cannot find it.
             for name in formulas + casks:
                 if '/' in name:

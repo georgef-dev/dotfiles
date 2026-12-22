@@ -38,7 +38,8 @@ fi
 {{ end }}
 {{ $formulas := list -}}
 {{ $casks := list -}}
-{{ range .packages }}{{ if .brew }}{{ if (get . "brew_cask") }}{{ $casks = append $casks .brew }}{{ else }}{{ $formulas = append $formulas .brew }}{{ end }}{{ end }}{{ end -}}
+{{ $manualCasks := list -}}
+{{ range .packages }}{{ if .brew }}{{ if (get . "brew_cask") }}{{ if (get . "brew_installer_manual") }}{{ $manualCasks = append $manualCasks .brew }}{{ else }}{{ $casks = append $casks .brew }}{{ end }}{{ else }}{{ $formulas = append $formulas .brew }}{{ end }}{{ end }}{{ end -}}
 # These DO upgrade an already-installed formula that is out of date, and may
 # upgrade a dependency or a dependent of one. That is accepted: Homebrew owns
 # versions on this host. Set HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 before an
@@ -53,6 +54,16 @@ brew install{{ range $formulas }} {{ . | quote }}{{ end }}
 # A cask whose binary name is already taken by a formula warns and skips the
 # link; it does not fail the command.
 brew install --cask{{ range $casks }} {{ . | quote }}{{ end }}
+{{ end -}}
+{{ range $manualCasks }}
+# {{ . }}'s only artifact is a manual installer app. Homebrew refuses to run
+# that installer again over an already-installed copy and exits 1 ("Not
+# upgrading 1 `installer manual` cask"), which would abort this script under
+# `set -eu`. Guard with a presence check so an installed copy is left alone;
+# only a missing one is installed.
+if ! brew list --cask {{ . | quote }} >/dev/null 2>&1; then
+  brew install --cask {{ . | quote }}
+fi
 {{ end -}}
 
 {{ if .mas_apps -}}
